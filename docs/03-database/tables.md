@@ -4,17 +4,63 @@ Every table, column, constraint and index in the database, with the SQLModel cla
 
 Source of truth: [`backend/app/models.py`](../../backend/app/models.py) and the migrations in [`backend/migrations/versions/`](../../backend/migrations/versions/).
 
+**Every table that holds someone's data has a `user_id`** (→ `users.id`, added in `0007_users`, with the foreign key `<table>_user_id_fkey` and the index `ix_<table>_user_id`). The API only reads and writes the logged-in user's rows. Someone else's id behaves exactly like an id that doesn't exist (404). See [Logins](../05-api/auth.md).
+
+---
+
+## users
+
+A login. Migration `0007_users` creates the owner (id 1, blank username and password) and gives them all data that existed before logins. More users come from [`scripts/create_user.py`](../../backend/scripts/create_user.py).
+
+**Model:** `User(SQLModel, table=True)`
+
+| Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | `integer` | no | serial | Primary key |
+| `username` | `varchar(100)` | no | — | Trimmed. May be blank (the owner's is). |
+| `password_hash` | `varchar` | no | — | `scrypt$<salt hex>$<hash hex>` from `app.auth.hash_password` |
+| `created_at` | `timestamptz` | no | `now()` | |
+
+| Constraint / index | Definition |
+| --- | --- |
+| `users_pkey` | `PRIMARY KEY (id)` |
+| `uq_users_username` | `UNIQUE INDEX ON users (lower(trim(username)))`. So "Mom" and "mom" are the same login. |
+
+**Referenced by:** `user_id` in every other table except `alembic_version`
+**Written by:** migration `0007_users`, `scripts/create_user.py`
+**Read by:** `POST /api/auth/login`, every logged-in request (through `login_sessions`)
+
+---
+
+## login_sessions
+
+One logged-in device. The browser's `lift_session` cookie holds a random token. Only its SHA-256 hash is stored, so a database backup can't be used to log in.
+
+**Model:** `LoginSession(SQLModel, table=True)`
+
+| Column | Type | Null | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | `integer` | no | serial | Primary key |
+| `user_id` | `integer` | no | — | → `users.id`, indexed |
+| `token_hash` | `varchar(64)` | no | — | Hex SHA-256 of the cookie's token. Unique. |
+| `created_at` | `timestamptz` | no | `now()` | |
+| `expires_at` | `timestamptz` | no | — | 365 days after login. Expired rows are ignored (not deleted). |
+
+**Written by:** `POST /api/auth/login` (insert), `POST /api/auth/logout` (delete)
+**Read by:** `app.auth.get_current_user`, on every request that needs a login
+
 ---
 
 ## gyms
 
-A place you train. The seed creates one ("Main gym"). The UI currently assumes a single gym and creates new machines in the first one.
+A place you train. Every user gets one ("Main gym") when the user is created. The UI currently assumes a single gym and creates new machines in the first one.
 
 **Model:** `Gym(MetadataBase, table=True)`
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
 | `id` | `integer` | no | serial | Primary key |
+| `user_id` | `integer` | no | — | → `users.id`, indexed. Owner of the row. |
 | `name` | `varchar(100)` | no | — | Trimmed display name |
 | `archived` | `boolean` | no | `false` | Hidden from `GET /gyms` unless `include_archived=true` |
 | `created_at` | `timestamptz` | no | `now()` | |
@@ -22,7 +68,7 @@ A place you train. The seed creates one ("Main gym"). The UI currently assumes a
 | Constraint / index | Definition |
 | --- | --- |
 | `gyms_pkey` | `PRIMARY KEY (id)` |
-| `uq_gyms_name` | `UNIQUE INDEX ON gyms (lower(trim(name)))` |
+| `uq_gyms_user_name` | `UNIQUE INDEX ON gyms (user_id, lower(trim(name)))` |
 
 **Referenced by:** `machines.gym_id`
 **Written by:** `POST /api/gyms`, the seed script
@@ -39,14 +85,15 @@ A top-level category shown as a tile on Home.
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
 | `id` | `integer` | no | serial | Primary key |
-| `name` | `varchar(100)` | no | — | Trimmed display name; unique across the app |
+| `user_id` | `integer` | no | — | → `users.id`, indexed. Owner of the row. |
+| `name` | `varchar(100)` | no | — | Trimmed display name; unique per user |
 | `archived` | `boolean` | no | `false` | Archived groups disappear from Home |
 | `created_at` | `timestamptz` | no | `now()` | |
 
 | Constraint / index | Definition |
 | --- | --- |
 | `muscle_groups_pkey` | `PRIMARY KEY (id)` |
-| `uq_muscle_groups_name` | `UNIQUE INDEX ON muscle_groups (lower(trim(name)))` |
+| `uq_muscle_groups_user_name` | `UNIQUE INDEX ON muscle_groups (user_id, lower(trim(name)))` |
 
 **Referenced by:** `lifts.muscle_group_id`, `split_days.muscle_group_id`
 **Written by:** `POST/PATCH /api/muscle-groups`, the seed script
@@ -65,6 +112,7 @@ An exercise. Belongs to exactly one muscle group.
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
 | `id` | `integer` | no | serial | Primary key |
+| `user_id` | `integer` | no | — | → `users.id`, indexed. Owner of the row. |
 | `name` | `varchar(100)` | no | — | Unique **within its muscle group** |
 | `archived` | `boolean` | no | `false` | |
 | `created_at` | `timestamptz` | no | `now()` | |
@@ -95,6 +143,7 @@ A piece of equipment (including Barbell and Dumbbell). Independent of lifts: any
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
 | `id` | `integer` | no | serial | Primary key |
+| `user_id` | `integer` | no | — | → `users.id`, indexed. Owner of the row. |
 | `name` | `varchar(100)` | no | — | Unique **within its gym** |
 | `archived` | `boolean` | no | `false` | Archived machines vanish from the picker but stay on lift pages, labelled "(archived)" |
 | `created_at` | `timestamptz` | no | `now()` | |
@@ -121,6 +170,7 @@ The main table: one row per logged set.
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
 | `id` | `integer` | no | serial | Primary key. Also the tie-breaker for "entered later". |
+| `user_id` | `integer` | no | — | → `users.id`, indexed. Owner of the row. |
 | `lift_id` | `integer` | no | — | → `lifts.id`, indexed |
 | `machine_id` | `integer` | **yes** | `NULL` | → `machines.id`, indexed. NULL = "No machine". |
 | `weight_value` | `numeric(7,2)` | no | — | Exact decimal, 0–99999.99 |
@@ -153,13 +203,13 @@ The main table: one row per logged set.
 
 ## settings
 
-App-wide settings. **Exactly one row**, with `id = 1`.
+Each user's settings. **One row per user**, created with the user (`app.users.create_user`). Before `0007_users` this was a single row with `id = 1`.
 
 **Model:** `Settings(SQLModel, table=True)`
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `id` | `integer` | no | `1` | Primary key; must be 1 |
+| `user_id` | `integer` | no | — | Primary key, → `users.id` |
 | `default_unit` | `weight_unit` enum | no | `'lbs'` | Unit preselected the first time you log a lift + machine |
 | `theme_base` | `theme_base` enum | no | `'system'` | Background: `system`, `light`, `dark`, `black`, `navy` (added in `0003_settings_theme`) |
 | `rep_range_min` | `integer` | no | `6` | Bottom of the Today page's target rep range (added in `0004_settings_rep_range`) |
@@ -174,13 +224,13 @@ App-wide settings. **Exactly one row**, with `id = 1`.
 
 | Constraint / index | Definition |
 | --- | --- |
-| `settings_pkey` | `PRIMARY KEY (id)` |
-| `ck_settings_single_row` | `CHECK (id = 1)` |
+| `settings_pkey` | `PRIMARY KEY (user_id)` |
+| `settings_user_id_fkey` | `FOREIGN KEY (user_id) REFERENCES users(id)` |
 | `ck_settings_height` | `CHECK (height_cm BETWEEN 50 AND 275)` |
 | `ck_settings_weight` | `CHECK (weight_kg BETWEEN 20 AND 400)` |
 | `ck_settings_rep_range` | `CHECK (rep_range_min >= 1 AND rep_range_min <= rep_range_max AND rep_range_max <= 50)` |
 
-The row is inserted by migration `0001_initial_schema` (`INSERT INTO settings (id) VALUES (1)`). The API reads and updates `id = 1` (`SETTINGS_ID` in `routers/settings.py`).
+The API reads and updates the logged-in user's row: `session.get(Settings, user.id)`.
 
 **Written by:** `PATCH /api/settings`
 **Read by:** `GET /api/settings`
@@ -196,6 +246,7 @@ The weekly split: which muscle groups you train on which weekday. One row per (w
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
 | `weekday` | `integer` | no | — | **0 = Monday … 6 = Sunday** (Python `date.weekday()`) |
+| `user_id` | `integer` | no | — | → `users.id`, indexed. Owner of the row. |
 | `muscle_group_id` | `integer` | no | — | → `muscle_groups.id` |
 
 | Constraint / index | Definition |
@@ -204,7 +255,7 @@ The weekly split: which muscle groups you train on which weekday. One row per (w
 | `split_days_muscle_group_id_fkey` | `FOREIGN KEY (muscle_group_id) REFERENCES muscle_groups(id)` |
 | `ck_split_days_weekday` | `CHECK (weekday BETWEEN 0 AND 6)` |
 
-**Written by:** `PUT /api/split`, which deletes **all** rows and inserts the new week in one transaction.
+**Written by:** `PUT /api/split`, which deletes **all of the user's** rows and inserts the new week in one transaction.
 **Read by:** `GET /api/split`
 
 Rows may point at **archived** muscle groups. The API returns them, and the UI ignores ids it can't find among visible muscle groups.
@@ -217,7 +268,7 @@ Alembic's bookkeeping: a single row with the revision id the database is at.
 
 | Column | Type | Notes |
 | --- | --- | --- |
-| `version_num` | `varchar(32)` | Primary key. The current head is `0006_lift_strength_machine`. |
+| `version_num` | `varchar(32)` | Primary key. The current head is `0007_users`. |
 
 Never edit it by hand except to recover from a broken migration. See [Migrations](migrations.md).
 

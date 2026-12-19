@@ -6,6 +6,7 @@ All routers are mounted under `/api` by [`main.py`](core-modules.md#mainpy).
 
 | File | Prefix | OpenAPI tag | Endpoints | Main helpers used |
 | --- | --- | --- | --- | --- |
+| [`auth.py`](#authpy) | `/auth` | auth | POST login, POST logout, GET me | `find_user`, `verify_password`, `start_session`, `end_session` |
 | [`gyms.py`](#gymspy) | `/gyms` | gyms | GET, POST | `list_items`, `create_or_restore` |
 | [`muscle_groups.py`](#muscle_groupspy) | `/muscle-groups` | muscle groups | GET, POST, PATCH | `list_items`, `create_or_restore`, `get_or_404`, `update_item` |
 | [`lifts.py`](#liftspy) | `/lifts` | lifts | GET, POST, PATCH, GET records | `create_or_restore`, `get_or_404`, `update_item`, `build_lift_records` |
@@ -20,10 +21,23 @@ All routers are mounted under `/api` by [`main.py`](core-modules.md#mainpy).
 
 ### Patterns every router follows
 - Every handler takes **`session: SessionDep`**, a database session for the request (see [db.py](core-modules.md#dbpy)).
+- Every data handler takes **`user: CurrentUser`** (see [auth.py](core-modules.md#authpy)) and touches only that user's rows: `get_or_404(..., user.id)`, `list_items(..., user.id, ...)`, `.where(Model.user_id == user.id)` on every `select`, and `user_id=user.id` on every insert. The tables below leave `user` out of the signatures to stay short.
 - **Collection paths are `""`** (e.g. `@router.get("")`), so the URL is `/api/lifts`, not `/api/lifts/`.
 - **Idempotent creates** declare `status_code=201` and take `response: Response`. When `create_or_restore` reports the item already existed, they set `response.status_code = 200`.
 - **Ids in request bodies** are checked with `get_or_404` before use (e.g. `POST /lifts` checks `muscle_group_id`).
 - **`response_model`** is always set, so `/docs` shows exact shapes and extra fields never leak.
+
+---
+
+## auth.py
+
+| Handler | Route | Behaviour |
+| --- | --- | --- |
+| `login(body: LoginBody, session, response)` | `POST /auth/login` | `find_user` (case-insensitive) + `verify_password`; either failing is the same **401** `"Wrong username or password"`. Otherwise `start_session` sets the cookie and returns the `UserRead`. |
+| `logout(session, token: SessionToken)` | `POST /auth/logout` | `end_session` deletes this device's session and clears the cookie. Always **204**, even when not logged in. |
+| `me(user: CurrentUser)` | `GET /auth/me` | The logged-in user, or **401** (this is how the frontend asks "am I logged in?") |
+
+These are the only endpoints besides `/health` that work without a login.
 
 ---
 
@@ -44,7 +58,7 @@ There's no PATCH for gyms yet: multi-gym management is a future feature.
 | --- | --- | --- |
 | `list_muscle_groups(session, include_archived=False)` | `GET /muscle-groups` | `list_items(MuscleGroup, include_archived)` |
 | `create_muscle_group(body, session, response)` | `POST /muscle-groups` | `create_or_restore(MuscleGroup, body.name)` → 201 or 200 |
-| `update_muscle_group(muscle_group_id, body: MetadataUpdate, session)` | `PATCH /muscle-groups/{id}` | `get_or_404`, then `update_item(...)` with no scope (names are global) |
+| `update_muscle_group(muscle_group_id, body: MetadataUpdate, session)` | `PATCH /muscle-groups/{id}` | `get_or_404`, then `update_item(..., user_id=…)` (names are unique per user) |
 
 ---
 
@@ -99,7 +113,7 @@ There's no `archived` filter, so archived machines still label their old sets.
 | `update_set(set_id, body: SetUpdate, session)` | `PATCH /sets/{id}` | `changes = body.model_dump(exclude_unset=True)`. Validates a new non-null `machine_id`, `setattr`s each change, commits. `updated_at` is bumped by `onupdate`. |
 | `delete_set(set_id, session)` | `DELETE /sets/{id}` | `get_or_404`, then `session.delete`, commit, return an empty `Response(status_code=204)` |
 
-`WorkoutSet(**body.model_dump())` works because `SetCreate`'s field names match the model's columns exactly.
+`WorkoutSet(**body.model_dump(), user_id=user.id)` works because `SetCreate`'s field names match the model's columns exactly.
 
 ---
 
@@ -107,11 +121,10 @@ There's no `archived` filter, so archived machines still label their old sets.
 
 | Name | Behaviour |
 | --- | --- |
-| `SETTINGS_ID = 1` | The single row's id, created by the first migration |
-| `get_settings(session)` → `GET /settings` | `session.get(Settings, 1)` |
+| `get_settings(session)` → `GET /settings` | `session.get(Settings, user.id)`, the user's own row |
 | `update_settings(body: SettingsUpdate, session)` → `PATCH /settings` | Merges the fields sent (`model_dump(exclude_unset=True)`) with the saved rep range and returns **422** if min would be above max, or if a `birth_date` is in the future or before 1900, **before** changing the row. Then applies the fields, commits, returns the row. |
 
-There's no 404 handling. The row always exists unless someone deletes it by hand.
+There's no 404 handling. `create_user` makes the row with the user, so it always exists.
 
 ---
 
@@ -119,7 +132,7 @@ There's no 404 handling. The row always exists unless someone deletes it by hand
 
 | Handler | Route | Behaviour |
 | --- | --- | --- |
-| `get_calendar(session)` | `GET /calendar` | Loads **all** sets, all lifts (by id) and all machines (by id), including archived ones, then `build_calendar` |
+| `get_calendar(session)` | `GET /calendar` | Loads **all** the user's sets, lifts (by id) and machines (by id), including archived ones, then `build_calendar` |
 
 ---
 
@@ -127,9 +140,9 @@ There's no 404 handling. The row always exists unless someone deletes it by hand
 
 | Name | Behaviour |
 | --- | --- |
-| `read_split(session) -> SplitBody` | Starts with `{0: [], …, 6: []}`, fills it from `split_days` ordered by `(weekday, muscle_group_id)`, and returns all 7 days, Monday first. |
+| `read_split(session, user_id) -> SplitBody` | Starts with `{0: [], …, 6: []}`, fills it from the user's `split_days` ordered by `(weekday, muscle_group_id)`, and returns all 7 days, Monday first. |
 | `get_split(session)` → `GET /split` | `read_split` |
-| `replace_split(body: SplitBody, session)` → `PUT /split` | 1. Rejects repeated weekdays with **422** (`"Each weekday may appear only once"`). 2. `get_or_404(MuscleGroup, id)` for every distinct id, so an unknown id returns **404** before anything changes. 3. `DELETE FROM split_days`. 4. Inserts one row per `(weekday, muscle_group_id)`, de-duplicating ids within a day. 5. Commits once and returns `read_split`. |
+| `replace_split(body: SplitBody, session)` → `PUT /split` | 1. Rejects repeated weekdays with **422** (`"Each weekday may appear only once"`). 2. `get_or_404(MuscleGroup, id)` for every distinct id, so an unknown id returns **404** before anything changes. 3. Deletes the user's `split_days` rows. 4. Inserts one row per `(weekday, muscle_group_id)`, de-duplicating ids within a day. 5. Commits once and returns `read_split`. |
 
 Weekday range (0–6) is validated by the `SplitDayBody` schema (`ge=0, le=6`) before the handler runs.
 
@@ -139,7 +152,7 @@ Weekday range (0–6) is validated by the `SplitDayBody` schema (`ge=0, le=6`) b
 
 | Handler | Route | Behaviour |
 | --- | --- | --- |
-| `get_insights(session, today: date \| None = None)` | `GET /insights` | `today = today or date.today()`. Loads all sets and returns `Insights(plateaued_lift_ids=plateaued_lift_ids(sets, today))`. |
+| `get_insights(session, today: date \| None = None)` | `GET /insights` | `today = today or date.today()`. Loads the user's sets and returns `Insights(plateaued_lift_ids=plateaued_lift_ids(sets, today))`. |
 
 The frontend always passes `today` from the phone. The server-date fallback exists for manual use (e.g. in `/docs`).
 
@@ -151,7 +164,7 @@ The frontend always passes `today` from the phone. The server-date fallback exis
 
 | Handler | Route | Does |
 | --- | --- | --- |
-| `get_today(session, today: date \| None = None)` | `GET /today` | `today = today or date.today()`. Loads the settings row (for the rep range), all sets, lifts, muscle groups, machines and split rows, and returns `build_today(...)`. |
+| `get_today(session, today: date \| None = None)` | `GET /today` | `today = today or date.today()`. Loads the user's settings row (for the rep range) and their sets, lifts, muscle groups, machines and split rows (the in-function `mine(model)` helper), and returns `build_today(...)`. |
 
 ---
 
@@ -161,6 +174,6 @@ The frontend always passes `today` from the phone. The server-date fallback exis
 
 | Handler | Route | Does |
 | --- | --- | --- |
-| `get_body_stats(session, today: date \| None = None)` | `GET /body` | Loads the settings row, all sets, lifts and machines, and returns `build_body_stats(...)` |
-| `get_strength_standards()` | `GET /body/standards` | Returns `standards_guide()`; no database access |
+| `get_body_stats(session, today: date \| None = None)` | `GET /body` | Loads the user's settings row, sets, lifts and machines, and returns `build_body_stats(...)` |
+| `get_strength_standards()` | `GET /body/standards` | Returns `standards_guide()`; no database access. Takes `user` only so it needs a login like everything else. |
 

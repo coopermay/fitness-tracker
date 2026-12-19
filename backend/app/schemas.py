@@ -23,6 +23,20 @@ class ReadModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+# --- Logins -----------------------------------------------------------------
+
+
+class LoginBody(BaseModel):
+    # Blank is allowed: the owner's username and password are both empty.
+    username: str = Field(max_length=100)
+    password: str = Field(max_length=200)
+
+
+class UserRead(ReadModel):
+    id: int
+    username: str
+
+
 # --- Metadata ---------------------------------------------------------------
 
 

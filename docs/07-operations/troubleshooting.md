@@ -52,11 +52,11 @@ uv run alembic current
 ### psql seems stuck (prompt shows `lifts-#`)
 It's waiting for the end of a statement. Type `;` and Enter, or `\q` to quit.
 
-### An `INSERT` fails with `duplicate key value violates unique constraint "uq_muscle_groups_name"`
-Working as intended: a group with that name already exists, ignoring case and spaces. Use the API's create endpoint, which returns the existing item instead.
+### An `INSERT` fails with `duplicate key value violates unique constraint "uq_muscle_groups_user_name"`
+Working as intended: that user already has a group with that name, ignoring case and spaces. Use the API's create endpoint, which returns the existing item instead.
 
 ### `alembic check` reports index changes I didn't make
-The four `uq_*_name` expression indexes always show up. That's a known Alembic limitation. See [Migrations → Known false positive](../03-database/migrations.md#known-false-positive-in-alembic-check).
+The five `uq_*` name expression indexes always show up. That's a known Alembic limitation. See [Migrations → Known false positive](../03-database/migrations.md#known-false-positive-in-alembic-check).
 
 ### `type "weight_unit" already exists` during upgrade
 A previous downgrade didn't drop the enum. The current migrations do drop it. If you hit this after manual changes: `DROP TYPE weight_unit;` (only when no table uses it), then upgrade again.

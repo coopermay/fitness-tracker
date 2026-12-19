@@ -1,6 +1,6 @@
 # Testing
 
-How Lift Tracker is tested: the backend's automated pytest suite (102 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
+How Lift Tracker is tested: the backend's automated pytest suite (139 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
 
 ---
 
@@ -29,7 +29,7 @@ uv run pytest -k "plateau"                       # tests whose name matches
 uv run pytest -x                                 # stop at the first failure
 ```
 
-Expected output ends with `102 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
+Expected output ends with `139 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
 
 ---
 
@@ -43,8 +43,8 @@ flowchart TD
     B --> C["create lifts_test DB if missing<br/>(connects to 'postgres' with AUTOCOMMIT)"]
     C --> D["alembic downgrade base<br/>alembic upgrade head<br/>(against lifts_test)"]
     D --> E["for each test"]
-    E --> F["session fixture:<br/>TRUNCATE split_days, sets, lifts, machines,<br/>muscle_groups, gyms RESTART IDENTITY CASCADE<br/>+ reset settings to defaults<br/>(lbs, system, blue, 6-8, no body stats)"]
-    F --> G["client fixture:<br/>override get_session → test session<br/>TestClient(app)"]
+    E --> F["session fixture:<br/>TRUNCATE every table RESTART IDENTITY CASCADE<br/>+ create_user for the owner (id 1, blank login,<br/>default settings, Main gym)"]
+    F --> G["client fixture:<br/>override get_session → test session<br/>TestClient on https, logged in as the owner"]
     G --> H["test runs real HTTP requests"]
     H --> E
 ```
@@ -54,9 +54,12 @@ flowchart TD
 | `TEST_DATABASE_URL` | module constant | `$TEST_DATABASE_URL`, or `postgresql+psycopg://lifts:lifts@localhost:5432/lifts_test` |
 | `create_test_database_if_missing()` | helper | Connects to the `postgres` database in `AUTOCOMMIT` mode (`CREATE DATABASE` can't run in a transaction) and creates `lifts_test` if needed |
 | `engine` | session | Creates the DB, runs Alembic **down then up** with `sqlalchemy.url` set on the Config (which `migrations/env.py` respects), yields an engine |
-| `session` | function | Empties every table (ids restart at 1) and resets settings, then yields a `Session` |
-| `client` | function | `app.dependency_overrides[get_session] = lambda: session`, so API requests use the test DB; yields `TestClient(app)`; clears the overrides afterwards |
-| `gym_id` | function | Creates "Main gym", returns its id |
+| `session` | function | Empties every table (ids restart at 1), creates the owner with `create_user(session, "", "")` (user 1 with default settings and "Main gym"), then yields a `Session` |
+| `logged_in_client(username, password)` | helper | A `TestClient` with `base_url="https://testserver"` (the session cookie is `Secure`, so it isn't sent over plain http) that has logged in |
+| `anonymous_client` | function | `app.dependency_overrides[get_session] = lambda: session`, so API requests use the test DB; yields a client that **isn't** logged in; clears the overrides afterwards |
+| `client` | function | Logged in as the owner. Almost every test uses this. |
+| `mom_client` | function | Creates user `mom`/`mom` and returns a client logged in as her, for tests that check users can't see each other's data |
+| `gym_id` | function | Returns the owner's "Main gym" (an idempotent create of the gym every user already has) |
 | `muscle_group_id` | function | Creates "Chest", returns its id |
 | `lift_id` | function | Creates "Bench" in Chest, returns its id |
 
@@ -70,6 +73,30 @@ Because tables are truncated **before** each test (not after), the last test's d
 | Test | Checks |
 | --- | --- |
 | `test_health_returns_ok` | `GET /api/health` → 200 `{"status": "ok"}`. Uses its own `TestClient` with no database. |
+
+### `test_auth.py` (37): logins and separate data
+| Test | Checks |
+| --- | --- |
+| `test_password_hash_round_trip` (×3) | Blank, short and long passwords verify; a wrong one doesn't; the password isn't in the stored hash |
+| `test_same_password_hashes_differently_each_time` | Random salt |
+| `test_owner_logs_in_with_blank_fields` | Blank username and password → 200 `{"id": 1, "username": ""}`, then `/auth/me` works |
+| `test_wrong_credentials_are_401` (×3) | Wrong password, unknown user, missing password → 401 with the same message; still logged out |
+| `test_username_ignores_case_and_spaces` | `" Mom "` logs in as `mom` |
+| `test_password_is_case_sensitive` | `Mom` ≠ `mom` for passwords |
+| `test_session_cookie_is_httponly_secure_and_only_its_hash_is_stored` | Cookie flags; the stored `token_hash` isn't the token |
+| `test_data_endpoints_need_a_login` (×13) | Every data GET → 401 without a login |
+| `test_writes_need_a_login` | POST, PATCH, DELETE → 401 |
+| `test_health_needs_no_login` | `/api/health` stays public |
+| `test_bogus_cookie_is_401`, `test_expired_session_is_401` | Unknown or expired tokens don't work |
+| `test_logout_ends_the_session` | 204, session row deleted, then 401 |
+| `test_logout_when_logged_out_is_fine` | 204 |
+| `test_logout_only_ends_this_device` | The other user stays logged in |
+| `test_other_users_lists_are_empty` | Mom sees none of the owner's muscle groups, lifts, machines, sets, calendar, split or relative strength, and has her own gym |
+| `test_other_users_items_are_404` | 12 attempts to read, change, delete or reference the owner's lift, muscle group, machine, gym or set all → 404 |
+| `test_owner_data_is_unchanged_by_the_other_user` | Mom's settings and split changes don't touch the owner's |
+| `test_both_users_can_use_the_same_names` | Both can create "Chest" (201 each) |
+| `test_new_username_is_trimmed` | `create_user` trims the username |
+| `test_copy_muscle_groups_skips_archived` | Only non-archived names are copied, in order |
 
 ### `test_metadata.py` (15): idempotent create, archive, rename
 | Test | Checks |
@@ -210,6 +237,7 @@ Uses `TODAY = "2026-10-01"`, so the 3-week window is Sep 11 – Oct 1, with Benc
 - **Never depend on today's date.** Pass explicit dates, and for insights and Today pass `?today=`.
 - Name tests as sentences describing the behaviour: `test_tie_on_reps_prefers_most_recent_date`.
 - Test the error paths: 404 for every id the endpoint accepts, 422 for invalid input.
+- New endpoints that take an id: add a case to `test_other_users_items_are_404` in `test_auth.py` (use `mom_client` on the owner's id). New data endpoints: add the path to `test_data_endpoints_need_a_login`.
 - If you add a table, add it to the `TRUNCATE` statement in `conftest.py`.
 
 ---

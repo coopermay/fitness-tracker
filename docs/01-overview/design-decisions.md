@@ -67,12 +67,12 @@ A log of the significant choices made while building Lift Tracker: what was deci
 **Consequences:** Imported history shows nearly every set as a PR. Plateau detection only fires when you repeat weights without beating them.
 
 ## 13. Seed idempotency: match metadata by name, skip sets if any exist
-**Decision:** The seed script creates metadata only when the name is missing, and imports sets only if the `sets` table is empty.
+**Decision:** The seed script creates metadata only when the name is missing, and imports sets only if the owner has no sets yet.
 **Why:** Sets have no natural key, since two identical sets on one day are legitimate. Matching them would either drop real data or duplicate it.
 **Consequences:** If you log a set before seeding, the seed imports **no** sets. The seed never unarchives anything.
 
-## 14. Settings is a single row
-**Decision:** The `settings` table has exactly one row, `id = 1`, created by the first migration and protected by a check constraint.
+## 14. Settings is one row per user
+**Decision:** The `settings` table has one row per user, keyed by `user_id` and created with the user. Until migration `0007_users` it was a single row, `id = 1`.
 **Why:** It's simple, typed and transactional, with no key/value parsing.
 **Consequences:** Adding a setting means adding a column (and a migration).
 
@@ -195,6 +195,21 @@ A log of the significant choices made while building Lift Tracker: what was deci
 **Decision:** Each lift's relative strength uses **one machine**: the one picked on the lift page, or automatically the one trained on the most days. Barbell and dumbbell versions of common lifts get a level (Beginner → Elite) from approximate published standards by sex, and graded lifts average into a 0–100 strength score. Insights dropped age and resting calories, and added water and the score.
 **Why:** The user tracks machines precisely because numbers differ between them, so mixing machines (taking any machine's best) was misleading. They asked for grades "based on what they should be", and picked standards over ranking lifts against each other.
 **Consequences:** Machine lifts are never graded (no fair standard exists), so the score covers free weights only. The standards are approximate and not age-adjusted. Dumbbell standards assume weights are logged **per dumbbell**. Migration 0006 adds `lifts.strength_machine_id`.
+
+## 39. Logins so a second person can use the app
+**Decision:** Accounts with a username and password, so the owner's mom can use the app with her own data. The owner's username and password are both **blank**, and Mom's are `mom`/`mom`. Users are created with a script (`scripts/create_user.py`); there's no sign-up page. A new user starts with a copy of the owner's muscle group names and nothing else. A device stays logged in for a year, with Log out in Settings.
+**Why:** The owner didn't want to remember a password, and a sign-up page would only invite strangers. The app is going on the public internet so Mom can reach it without installing Tailscale.
+**Consequences:** On their own, blank and guessable passwords would let anyone in, so the plan is for every new device to need the owner's **approval by email** before its login works. Until that's in place, the app must stay on the private Tailscale network.
+
+## 40. `user_id` on every data table
+**Decision:** `gyms`, `muscle_groups`, `lifts`, `machines`, `sets`, `split_days` and `settings` all carry `user_id`, even where it could be found through a parent (a set's lift's muscle group).
+**Why:** Every query filters with one `WHERE user_id = …`, with no joins to forget. `get_or_404` requires the user and treats another user's item as missing, so ids reveal nothing. The routers also require a login at the router level, so a forgotten check fails closed.
+**Consequences:** Inserts must set `user_id` (the routers always do, from `CurrentUser`). Names are unique per user, so two users can both have "Chest". The migration was checked against a copy of the real data: every endpoint returned exactly what it did before.
+
+## 41. Sessions in the database, token in a cookie
+**Decision:** Logging in stores a session row and sets a random token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. Only the token's SHA-256 hash is stored. Passwords use scrypt with a random salt. Everything uses Python's standard library.
+**Why:** A database row can be revoked (Log out deletes it), unlike a signed token such as a JWT, and it needs no secret key to manage. `HttpOnly` keeps page scripts away from the token, `SameSite=Lax` plus the JSON-only API blocks other sites from making logged-in changes, and hashing means a leaked backup can't be used to log in. No new dependencies.
+**Consequences:** Every request does one indexed lookup. Expired sessions stay in the table, ignored, until someone cleans them up. The cookie needs HTTPS, so plain `http://homelab:8080` can't keep a login; use the HTTPS address. `http://localhost` works in development.
 
 ---
 

@@ -50,8 +50,8 @@ flowchart TD
 | 2. Migration | Generate against a scratch DB, review, rename to `NNNN_description.py`. See [Migrations](../03-database/migrations.md#writing-a-new-migration). | Add data changes (like inserting default rows) by hand. Make `downgrade()` undo everything, including enum types. |
 | 3. Schemas | Add request/response models. | Weights are `Decimal` in, `float` out. Names use the `Name` type. |
 | 4. Logic | Put rules in a module as plain functions that take lists/objects and return schemas. | Keep them free of HTTP so they're easy to test. |
-| 5. Router | Thin handler: load rows, call the logic, return. Register the router in `main.py`. | Use `get_or_404` for ids from the path *and* the body. |
-| 6. Tests | Test through the API with the `client` fixture. If the change adds a table, add it to the `TRUNCATE` in `conftest.py`. | Use fixed dates (e.g. `"2026-10-01"`), never "today". |
+| 5. Router | Thin handler: load rows, call the logic, return. Register the router in `main.py`. | Take `user: CurrentUser`; use `get_or_404(..., user.id)` for ids from the path *and* the body, and filter every `select` by `user_id`. |
+| 6. Tests | Test through the API with the `client` fixture. If the change adds a table, add it to the `TRUNCATE` in `conftest.py`. Check another user gets 404 (`mom_client`). | Use fixed dates (e.g. `"2026-10-01"`), never "today". |
 | 7. Types | Mirror the new schema in `types.ts`. | Nothing checks this at runtime; keep it in sync by hand. |
 | 8. Hooks | Add a query key to `queryKeys` and a `use…` hook. Decide `staleTime`. Update every mutation that should invalidate it. | Update the [invalidation matrix](../06-frontend/data-layer.md#invalidation-matrix). |
 | 9. UI | Pages fetch, components display. Call every hook before any early `return`. | Read the clock only through `todayIsoDate()` / `currentWeekday()`. |
@@ -74,15 +74,15 @@ Example: a hypothetical `GET /api/lifts/{id}/summary`.
 3. **Handler** in `app/routers/lifts.py`:
    ```python
    @router.get("/{lift_id}/summary", response_model=LiftSummary)
-   def get_lift_summary(lift_id: int, session: SessionDep):
-       get_or_404(session, Lift, lift_id)
+   def get_lift_summary(lift_id: int, session: SessionDep, user: CurrentUser):
+       get_or_404(session, Lift, lift_id, user.id)
        ...
    ```
-4. **Test** in `tests/test_<area>.py` using `client`, including the 404 case.
+4. **Test** in `tests/test_<area>.py` using `client`, including the 404 case. Add the new id to `test_other_users_items_are_404` in `test_auth.py`.
 5. **Frontend**: interface in `types.ts`, a key plus a `useLiftSummary` hook in `queries.ts`.
 6. **Docs**: add it to the [endpoint index](../05-api/README.md#endpoint-index) and the area's endpoint page.
 
-A **new router file** also needs `api.include_router(<module>.router)` in `app/main.py`.
+A **new router file** also needs adding to `data_routers` in `app/main.py`, which makes it require a login.
 
 ---
 
@@ -135,7 +135,7 @@ Full details are in [Migrations](../03-database/migrations.md).
 ### Backend
 - **Routers stay thin.** Business rules live in `records.py`, `calendar.py`, `insights.py`, `metadata.py`, `names.py`.
 - Domain functions are **pure**: they take lists of model objects and return schema objects, so they can be tested without HTTP.
-- **Ids are always validated.** Use `get_or_404` for path ids and for ids inside request bodies (`muscle_group_id`, `machine_id`, …).
+- **Ids are always validated.** Use `get_or_404(..., user.id)` for path ids and for ids inside request bodies (`muscle_group_id`, `machine_id`, …). It also checks the item belongs to the logged-in user.
 - Ordering ties are broken explicitly. Use `recency_key` for "most recent".
 - Constraint and index names are prefixed: `uq_` (unique), `ck_` (check), `ix_` (plain index).
 - Use `# noqa: E712` on SQLAlchemy `== False` comparisons, which are SQL, not Python truthiness.
@@ -155,7 +155,7 @@ Full details are in [Migrations](../03-database/migrations.md).
 ## Quality checks before committing
 
 ```bash
-cd backend && uv run pytest              # 102 tests, ~5s; needs the db container
+cd backend && uv run pytest              # 139 tests, ~30s; needs the db container
 cd frontend && npm run build             # type-checks (tsc -b) then bundles
 cd frontend && npm run lint              # oxlint
 ```

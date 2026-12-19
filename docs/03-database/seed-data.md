@@ -1,6 +1,6 @@
 # Seed data
 
-`seed_data.json` holds the training history that existed before the app (cleaned up from a notes app). `backend/scripts/seed.py` loads it into the database. The seed is **idempotent**: you can run it any number of times without creating duplicates.
+`seed_data.json` holds the training history that existed before the app (cleaned up from a notes app). `backend/scripts/seed.py` loads it into the database as the **owner's** data (the first user, created by migration `0007_users`). The seed is **idempotent**: you can run it any number of times without creating duplicates.
 
 ---
 
@@ -27,7 +27,7 @@ On a second run:
 
 ```text
 Seeding from …/seed_data.json
-  sets table already has 40 rows; skipping sets
+  owner already has 40 sets; skipping sets
 Done.
 ```
 
@@ -106,7 +106,7 @@ flowchart TD
     B --> C["get_or_create each muscle group"]
     C --> D["get_or_create each machine (in the gym)"]
     D --> E["get_or_create each lift (in its muscle group)"]
-    E --> F{"sets table empty?"}
+    E --> F{"owner has no sets?"}
     F -- "no" --> G["print 'skipping sets'"]
     F -- "yes" --> H["insert every set"]
     G --> I["commit (one transaction)"]
@@ -129,7 +129,7 @@ flowchart TD
 - Picks the path (first CLI argument, or the default), opens one `Session`, runs `seed`, and commits **once** at the end. Any error (a bad unit, a missing name, a database constraint) rolls the whole thing back, so nothing is written.
 
 ### Why sets are all-or-nothing
-Sets have no natural key: two sets of 185 × 5 on the same day are both real. Matching sets by their contents would either drop legitimate duplicates or still insert duplicates. So the rule is simple: **import sets only into an empty table**.
+Sets have no natural key: two sets of 185 × 5 on the same day are both real. Matching sets by their contents would either drop legitimate duplicates or still insert duplicates. So the rule is simple: **import sets only when the owner has none yet**.
 
 The catch: if you log a set in the app before seeding, the seed skips all imported sets. To import anyway, you'd have to delete your sets first. Take a backup before doing that.
 

@@ -2,24 +2,22 @@ from datetime import date
 
 from fastapi import APIRouter, HTTPException
 
+from app.auth import CurrentUser
 from app.db import SessionDep
 from app.models import Settings
 from app.schemas import SettingsRead, SettingsUpdate
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 
-# The migration creates exactly one settings row, with this id.
-SETTINGS_ID = 1
-
 
 @router.get("", response_model=SettingsRead)
-def get_settings(session: SessionDep):
-    return session.get(Settings, SETTINGS_ID)
+def get_settings(session: SessionDep, user: CurrentUser):
+    return session.get(Settings, user.id)
 
 
 @router.patch("", response_model=SettingsRead)
-def update_settings(body: SettingsUpdate, session: SessionDep):
-    settings = session.get(Settings, SETTINGS_ID)
+def update_settings(body: SettingsUpdate, session: SessionDep, user: CurrentUser):
+    settings = session.get(Settings, user.id)
     changes = body.model_dump(exclude_unset=True)
     # A request may change only one end of the range, so check the result,
     # before touching the row.

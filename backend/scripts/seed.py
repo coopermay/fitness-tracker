@@ -1,4 +1,5 @@
-"""Load seed_data.json into the database.
+"""Load seed_data.json into the database, as the owner's data (the first user,
+created by migration 0007).
 
 Run from backend/:  uv run python -m scripts.seed [path/to/seed_data.json]
 
@@ -7,7 +8,7 @@ Safe to run more than once:
   same case-insensitive rules as the unique indexes, and only created if missing.
   Existing items are left alone (archived ones stay archived).
 - Sets have no natural key (two identical sets on the same day are legitimate),
-  so sets are imported only if the sets table is empty.
+  so sets are imported only if the owner has no sets yet.
 
 Everything runs in one transaction: if any line fails, nothing is written.
 """
@@ -22,7 +23,7 @@ from typing import Any
 from sqlmodel import Session, func, select
 
 from app.db import engine
-from app.models import Gym, Lift, Machine, MetadataBase, MuscleGroup, WeightUnit, WorkoutSet
+from app.models import Gym, Lift, Machine, MetadataBase, MuscleGroup, User, WeightUnit, WorkoutSet
 from app.names import clean_name, find_by_name
 
 DEFAULT_SEED_PATH = Path(__file__).resolve().parents[2] / "seed_data.json"
@@ -40,24 +41,29 @@ def get_or_create(session: Session, model: type[MetadataBase], name: str, **scop
 
 
 def seed(session: Session, data: dict[str, Any]) -> None:
-    gym = get_or_create(session, Gym, data["gym"]["name"])
+    owner_id = session.exec(select(User.id).order_by(User.id)).first()
+    gym = get_or_create(session, Gym, data["gym"]["name"], user_id=owner_id)
 
     muscle_groups = {}
     for name in data["muscle_groups"]:
-        muscle_groups[name] = get_or_create(session, MuscleGroup, name)
+        muscle_groups[name] = get_or_create(session, MuscleGroup, name, user_id=owner_id)
 
     machines = {}
     for name in data["machines"]:
-        machines[name] = get_or_create(session, Machine, name, gym_id=gym.id)
+        machines[name] = get_or_create(session, Machine, name, user_id=owner_id, gym_id=gym.id)
 
     lifts = {}
     for entry in data["lifts"]:
         muscle_group = muscle_groups[entry["muscle_group"]]
-        lifts[entry["name"]] = get_or_create(session, Lift, entry["name"], muscle_group_id=muscle_group.id)
+        lifts[entry["name"]] = get_or_create(
+            session, Lift, entry["name"], user_id=owner_id, muscle_group_id=muscle_group.id
+        )
 
-    existing_set_count = session.exec(select(func.count()).select_from(WorkoutSet)).one()
+    existing_set_count = session.exec(
+        select(func.count()).select_from(WorkoutSet).where(WorkoutSet.user_id == owner_id)
+    ).one()
     if existing_set_count > 0:
-        print(f"  sets table already has {existing_set_count} rows; skipping sets")
+        print(f"  owner already has {existing_set_count} sets; skipping sets")
         return
 
     for entry in data["sets"]:
@@ -65,6 +71,7 @@ def seed(session: Session, data: dict[str, Any]) -> None:
         performed_on = entry["performed_on"]
         session.add(
             WorkoutSet(
+                user_id=owner_id,
                 lift_id=lifts[entry["lift"]].id,
                 machine_id=machines[machine_name].id if machine_name is not None else None,
                 weight_value=Decimal(str(entry["weight_value"])),

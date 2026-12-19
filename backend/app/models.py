@@ -1,5 +1,8 @@
 """Database tables.
 
+Every table holding someone's data has a `user_id`: each login sees only its
+own rows (see app/auth.py).
+
 Metadata names (gyms, muscle groups, lifts, machines) are unique
 case-insensitively within their scope. That is enforced by unique indexes on
 lower(trim(name)); see app/names.py for the matching lookup.
@@ -78,10 +81,41 @@ def created_at_field() -> datetime | None:
     )
 
 
+class User(SQLModel, table=True):
+    """A login. Usernames are unique case-insensitively after trimming."""
+
+    __tablename__ = "users"
+    __table_args__ = (
+        Index("uq_users_username", text("lower(trim(username))"), unique=True),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    username: str = Field(max_length=100)
+    password_hash: str  # see app.auth.hash_password
+    created_at: datetime | None = created_at_field()
+
+
+class LoginSession(SQLModel, table=True):
+    """One logged-in device. The cookie holds a random token; only its hash is stored."""
+
+    __tablename__ = "login_sessions"
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", index=True)
+    token_hash: str = Field(max_length=64, unique=True)
+    created_at: datetime | None = created_at_field()
+    expires_at: datetime = Field(sa_type=DateTime(timezone=True))
+
+
+def user_id_field() -> int:
+    return Field(foreign_key="users.id", index=True)
+
+
 class MetadataBase(SQLModel):
     """Columns shared by every metadata table. Not a table itself."""
 
     id: int | None = Field(default=None, primary_key=True)
+    user_id: int = user_id_field()
     name: str = Field(max_length=100)
     archived: bool = Field(default=False, sa_column_kwargs={"server_default": text("false")})
     created_at: datetime | None = created_at_field()
@@ -90,14 +124,14 @@ class MetadataBase(SQLModel):
 class Gym(MetadataBase, table=True):
     __tablename__ = "gyms"
     __table_args__ = (
-        Index("uq_gyms_name", text("lower(trim(name))"), unique=True),
+        Index("uq_gyms_user_name", "user_id", text("lower(trim(name))"), unique=True),
     )
 
 
 class MuscleGroup(MetadataBase, table=True):
     __tablename__ = "muscle_groups"
     __table_args__ = (
-        Index("uq_muscle_groups_name", text("lower(trim(name))"), unique=True),
+        Index("uq_muscle_groups_user_name", "user_id", text("lower(trim(name))"), unique=True),
     )
 
 
@@ -132,6 +166,7 @@ class WorkoutSet(SQLModel, table=True):
     )
 
     id: int | None = Field(default=None, primary_key=True)
+    user_id: int = user_id_field()
     lift_id: int = Field(foreign_key="lifts.id", index=True)
     machine_id: int | None = Field(default=None, foreign_key="machines.id", index=True)
     weight_value: Decimal = Field(sa_type=Numeric(7, 2))
@@ -150,11 +185,10 @@ class WorkoutSet(SQLModel, table=True):
 
 
 class Settings(SQLModel, table=True):
-    """Exactly one row (id = 1), created by the initial migration."""
+    """One row per user, created with the user (app.users.create_user)."""
 
     __tablename__ = "settings"
     __table_args__ = (
-        CheckConstraint("id = 1", name="ck_settings_single_row"),
         CheckConstraint(
             "rep_range_min >= 1 AND rep_range_min <= rep_range_max AND rep_range_max <= 50",
             name="ck_settings_rep_range",
@@ -163,7 +197,7 @@ class Settings(SQLModel, table=True):
         CheckConstraint("weight_kg BETWEEN 20 AND 400", name="ck_settings_weight"),
     )
 
-    id: int = Field(default=1, primary_key=True)
+    user_id: int = Field(foreign_key="users.id", primary_key=True)
     default_unit: WeightUnit = Field(
         default=WeightUnit.lbs,
         sa_type=weight_unit_type,
@@ -212,4 +246,5 @@ class SplitDay(SQLModel, table=True):
     __table_args__ = (CheckConstraint("weekday BETWEEN 0 AND 6", name="ck_split_days_weekday"),)
 
     weekday: int = Field(primary_key=True)
+    user_id: int = user_id_field()
     muscle_group_id: int = Field(foreign_key="muscle_groups.id", primary_key=True)

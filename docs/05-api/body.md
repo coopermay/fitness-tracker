@@ -2,6 +2,8 @@
 
 **Code:** [`routers/body.py`](../../backend/app/routers/body.py), logic in [`body.py`](../../backend/app/body.py) (see [Domain logic → body.py](../04-backend/domain-logic.md#bodypy))
 
+**Login:** every endpoint on this page needs a [login](auth.md) (401 otherwise) and only sees the logged-in user's data. An id that belongs to another user is a 404, the same as an id that doesn't exist.
+
 Numbers worked out from your body stats: age, calorie targets, protein and water, and graded relative strength for each lift, with an overall strength score. The **inputs** (sex, date of birth, height, weight, activity level, display units) are settings, edited with [`PATCH /settings`](settings-and-health.md#update-settings).
 
 ---

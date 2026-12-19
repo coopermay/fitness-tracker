@@ -5,7 +5,9 @@ container, so your real data is never touched. Postgres must be running
 (`docker compose up -d db`).
 
 The schema is built by running the real Alembic migrations (down, then up),
-so the migrations are tested too. Each test starts with empty tables.
+so the migrations are tested too. Each test starts with empty tables plus the
+owner (user 1, blank username and password, with default settings and a gym).
+`client` is logged in as the owner; `mom_client` as a second user.
 """
 
 import os
@@ -20,6 +22,7 @@ from sqlmodel import Session
 
 from app.db import get_session
 from app.main import app
+from app.users import create_user
 
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
@@ -58,27 +61,45 @@ def engine():
 def session(engine):
     with engine.begin() as connection:
         connection.execute(
-            text("TRUNCATE split_days, sets, lifts, machines, muscle_groups, gyms RESTART IDENTITY CASCADE")
-        )
-        # Put the single settings row back to its defaults.
-        connection.execute(
             text(
-                "UPDATE settings SET default_unit = 'lbs', theme_base = 'system', "
-                "theme_accent = 'blue', rep_range_min = 6, rep_range_max = 8, "
-                "sex = NULL, birth_date = NULL, height_cm = NULL, weight_kg = NULL, "
-                "activity_level = 'moderate', body_units = 'imperial'"
+                "TRUNCATE login_sessions, split_days, sets, lifts, machines, muscle_groups, "
+                "gyms, settings, users RESTART IDENTITY CASCADE"
             )
         )
     with Session(engine) as session:
+        create_user(session, "", "")  # the owner, user 1
+        session.commit()
         yield session
 
 
+def logged_in_client(username: str, password: str) -> TestClient:
+    # https, because the session cookie is Secure and isn't sent over plain http.
+    test_client = TestClient(app, base_url="https://testserver")
+    response = test_client.post("/api/auth/login", json={"username": username, "password": password})
+    assert response.status_code == 200, response.text
+    return test_client
+
+
 @pytest.fixture
-def client(session):
-    """An API client whose requests use the test database."""
+def anonymous_client(session):
+    """An API client that isn't logged in."""
     app.dependency_overrides[get_session] = lambda: session
-    yield TestClient(app)
+    yield TestClient(app, base_url="https://testserver")
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(anonymous_client):
+    """An API client logged in as the owner, using the test database."""
+    return logged_in_client("", "")
+
+
+@pytest.fixture
+def mom_client(session, anonymous_client):
+    """A second user, logged in."""
+    create_user(session, "mom", "mom")
+    session.commit()
+    return logged_in_client("mom", "mom")
 
 
 @pytest.fixture

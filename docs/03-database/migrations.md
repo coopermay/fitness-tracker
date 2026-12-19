@@ -34,7 +34,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    base(("base<br/>empty")) --> m1["ba7a79739cdb<br/>0001_initial_schema"] --> m2["0002_split_days<br/>weekly split"] --> m3["0003_settings_theme<br/>theme settings"] --> m4["0004_settings_rep_range<br/>target rep range"] --> m5["0005_settings_body<br/>body stats"] --> m6["0006_lift_strength_machine<br/>relative-strength machine"] --> head(("head"))
+    base(("base<br/>empty")) --> m1["ba7a79739cdb<br/>0001_initial_schema"] --> m2["0002_split_days<br/>weekly split"] --> m3["0003_settings_theme<br/>theme settings"] --> m4["0004_settings_rep_range<br/>target rep range"] --> m5["0005_settings_body<br/>body stats"] --> m6["0006_lift_strength_machine<br/>relative-strength machine"] --> m7["0007_users<br/>logins, per-user data"] --> head(("head"))
 ```
 
 ### `0001_initial_schema.py` (revision `ba7a79739cdb`)
@@ -97,6 +97,20 @@ Created on 2026-10-14, hand-written. `down_revision = '0005_settings_body'`.
 
 **Downgrade** drops the foreign key, then the column.
 
+### `0007_users.py` (revision `0007_users`)
+Created on 2026-12-19, hand-written. `down_revision = '0006_lift_strength_machine'`. It turns the single-user app into one with logins, keeping all existing data as the owner's.
+
+**Upgrade:**
+1. Creates `users` with the unique index `uq_users_username` on `lower(trim(username))`, and inserts the **owner** (id 1, blank username, hash of a blank password). The migration has its own frozen copy of the scrypt hashing so it never changes with `app/auth.py`.
+2. Creates `login_sessions` (unique `token_hash`, index `ix_login_sessions_user_id`).
+3. Adds `user_id NOT NULL` to `split_days`, `sets`, `lifts`, `machines`, `muscle_groups` and `gyms`. A temporary `server_default` of `1` fills the existing rows with the owner, then the default is dropped. Each gets `<table>_user_id_fkey` and `ix_<table>_user_id`.
+4. Replaces `uq_gyms_name` and `uq_muscle_groups_name` with `uq_gyms_user_name` and `uq_muscle_groups_user_name` on `(user_id, lower(trim(name)))`, so two users can both have "Chest".
+5. Settings: drops `ck_settings_single_row` and the `id` column, adds `user_id` (filled with 1) as the new primary key with a foreign key to `users`.
+
+**Downgrade** deletes every row that doesn't belong to the owner, then reverses each step (settings gets `id = 1` and its check back). **Other users' data is lost on downgrade.**
+
+Before deploying it, it was run against a copy of the real database. Every endpoint (all 40, including each lift's records) returned exactly what the app returned before the migration.
+
 ---
 
 ## When migrations run
@@ -129,7 +143,7 @@ Run from `backend/`:
 Prefix any command with `DATABASE_URL=…` to point it at a different database.
 
 ### Known false positive in `alembic check`
-`alembic check` always reports the four name indexes (`uq_gyms_name`, `uq_muscle_groups_name`, `uq_lifts_muscle_group_name`, `uq_machines_gym_name`) as "remove index / add index". Alembic can't compare **expression** indexes like `lower(trim(name))`, so it sees them as different every time. Ignore those four. **Anything else it reports is real drift.**
+`alembic check` always reports the five name indexes (`uq_gyms_user_name`, `uq_muscle_groups_user_name`, `uq_lifts_muscle_group_name`, `uq_machines_gym_name`, `uq_users_username`) as "remove index / add index". Alembic can't compare **expression** indexes like `lower(trim(name))`, so it sees them as different every time. Ignore those five. **Anything else it reports is real drift.**
 
 For the same reason, `--autogenerate` will include drop/create lines for those indexes. Delete them from the generated file.
 
@@ -146,7 +160,7 @@ For the same reason, `--autogenerate` will include drop/create lines for those i
    uv run alembic revision --autogenerate -m "add body weight"
    ```
 3. **Review the generated file:**
-   - Delete the false-positive drop/create lines for the `uq_*_name` indexes.
+   - Delete the false-positive drop/create lines for the `uq_*` name indexes.
    - Add any **data** changes by hand (default rows, backfills).
    - New enum types: make `downgrade()` drop them (`sa.Enum(name='…').drop(op.get_bind(), checkfirst=True)`).
    - New `NOT NULL` columns on existing tables need a `server_default`, or a backfill before the constraint.

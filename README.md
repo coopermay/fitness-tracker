@@ -6,7 +6,7 @@ A personal gym lift tracker. For each lift on each machine it shows the most rep
 - Log, edit and delete sets; "New best!" when you beat a record at a weight
 - Weights are recorded exactly as the machine shows them (lbs, kg or plates per side) and never converted
 - Mobile-first, installable on your phone's home screen
-- Single user, no login. Meant to run at home and be reached over Tailscale
+- Logins, each with their own data (the owner's username and password are blank). Meant to run at home and be reached over Tailscale
 
 **Stack:** FastAPI, SQLModel, Alembic, PostgreSQL 16 · React, TypeScript, Vite, TanStack Query, React Router · Docker Compose
 
@@ -28,7 +28,13 @@ First time on an empty database, load the starter data from `seed_data.json`:
 docker compose exec backend uv run --no-sync python -m scripts.seed
 ```
 
-The seed is safe to run again: it never creates duplicates, and it skips sets if any already exist.
+The seed is safe to run again: it never creates duplicates, and it skips sets if any already exist. Log in with a blank username and password.
+
+To add another login (it starts with a copy of your muscle groups):
+
+```bash
+docker compose exec backend uv run --no-sync python -m scripts.create_user mom mom
+```
 
 Useful commands:
 
@@ -91,6 +97,7 @@ backend/
   app/            FastAPI app: models, schemas, routers, records logic
   migrations/     Alembic migrations
   scripts/seed.py imports seed_data.json
+  scripts/create_user.py adds a login
   tests/
 frontend/
   src/api/        API client, types, TanStack Query hooks

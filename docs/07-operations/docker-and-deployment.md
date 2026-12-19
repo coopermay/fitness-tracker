@@ -211,6 +211,14 @@ The same Compose file runs anywhere Docker runs.
 - Open `http://<server's tailscale name>:8080` (e.g. `http://homeserver:8080` with MagicDNS).
 - **HTTPS (optional, recommended):** `tailscale serve` can put the app behind an HTTPS address on your tailnet. That's required for Android's full "Install app" prompt. For example, `tailscale serve --bg 8080` (check `tailscale serve --help` for your version's syntax).
 
+### Adding a login
+Users are created with a script; there's no sign-up page. The new user gets default settings, one gym, and a copy of the owner's muscle group names.
+```bash
+docker compose exec backend uv run --no-sync python -m scripts.create_user mom mom   # Docker
+cd backend && uv run python -m scripts.create_user mom mom                           # dev
+```
+The owner (blank username and password) is created by migration `0007_users`. See [Logins](../05-api/auth.md).
+
 ### Updating the deployment
 ```bash
 cd fitness-tracker
@@ -223,14 +231,14 @@ docker compose up -d --build    # rebuilds images; the backend applies new migra
 
 ## Security notes
 
-This app was designed for **one person on a private network**:
+This app was designed for **a private network**:
 
 | Aspect | Current state | Implication |
 | --- | --- | --- |
-| Authentication | None | Anyone who can reach port 8080 can read and change everything |
+| Authentication | Logins with a session cookie; each user sees only their own data | The owner's login is blank, so anyone who can reach the app can log in as the owner |
 | Database credentials | `lifts` / `lifts` in `docker-compose.yml` | Fine on a private network; not a secret |
 | Postgres port | Published on host 5432 | Convenient for dev; on a server you can remove the `ports:` entry from `db` |
 | Transport | Plain HTTP on 8080 | Tailscale encrypts traffic between devices; `tailscale serve` adds HTTPS |
 | CORS | Not configured | Only same-origin pages can call the API from a browser |
 
-**Do not expose port 8080 (or 5432) to the public internet** with this setup. Keep it on your LAN or Tailscale. If it ever needs to be public, add authentication, real secrets (e.g. an `.env` file, already git-ignored), HTTPS, and close the database port first.
+**Do not expose port 8080 (or 5432) to the public internet** with this setup. Keep it on your LAN or Tailscale. Before it goes public, new devices must need approval (planned, see [Design decisions → Logins](../01-overview/design-decisions.md#39-logins-so-a-second-person-can-use-the-app)), it must be served over HTTPS (the session cookie requires it), and the database port must be closed.

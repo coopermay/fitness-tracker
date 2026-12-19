@@ -9,6 +9,8 @@ See [API overview → Conventions](README.md#conventions).
 
 **Code:** [`routers/gyms.py`](../../backend/app/routers/gyms.py), [`routers/muscle_groups.py`](../../backend/app/routers/muscle_groups.py), [`routers/lifts.py`](../../backend/app/routers/lifts.py), [`routers/machines.py`](../../backend/app/routers/machines.py), shared logic in [`metadata.py`](../04-backend/domain-logic.md#metadatapy).
 
+**Login:** every endpoint on this page needs a [login](auth.md) (401 otherwise) and only sees the logged-in user's data. An id that belongs to another user is a 404, the same as an id that doesn't exist.
+
 ### Shared response fields
 
 Every metadata object has:

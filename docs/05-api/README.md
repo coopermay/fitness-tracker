@@ -2,7 +2,7 @@
 
 Lift Tracker's backend is a JSON REST API. Everything is under **`/api`**. The frontend is its only client today, but the API is deliberately a clean standalone service so a native app could use it later.
 
-This page covers the conventions that apply to every endpoint, then indexes all 23 endpoints. Each area has its own page with full request/response details and real examples.
+This page covers the conventions that apply to every endpoint, then indexes all 29 endpoints. Each area has its own page with full request/response details and real examples.
 
 ---
 
@@ -13,7 +13,7 @@ This page covers the conventions that apply to every endpoint, then indexes all 
 | **Base URL (dev)** | `http://localhost:8000/api` (direct), or `http://localhost:5173/api` through Vite |
 | **Base URL (Docker)** | `http://<host>:8080/api` through nginx |
 | **Format** | JSON in and out (`Content-Type: application/json`) |
-| **Authentication** | None. Single user, private network only. |
+| **Authentication** | A session cookie (`lift_session`) set by `POST /api/auth/login`. Everything except `/api/health` and `/api/auth/*` returns **401** without it, and each user only ever sees their own data. See [Logins](auth.md). |
 | **CORS** | Not configured; the browser always uses a same-origin proxy |
 | **Interactive docs** | `http://localhost:8000/docs` (Swagger UI), `/redoc`, `/openapi.json` |
 | **Versioning** | None yet; the API and frontend ship together |
@@ -28,8 +28,9 @@ This page covers the conventions that apply to every endpoint, then indexes all 
 | --- | --- |
 | **200 OK** | Successful read or update. Also an idempotent create that found an **existing** item. |
 | **201 Created** | An item was actually created (metadata or a set) |
-| **204 No Content** | `DELETE /sets/{id}` succeeded (empty body) |
-| **404 Not Found** | An id in the **path or the body** doesn't exist |
+| **204 No Content** | `DELETE /sets/{id}` or `POST /auth/logout` succeeded (empty body) |
+| **401 Unauthorized** | Not logged in (`"Not logged in"`), or wrong username or password at login |
+| **404 Not Found** | An id in the **path or the body** doesn't exist, or belongs to another user |
 | **409 Conflict** | Renaming onto a name that another item in the same scope already uses |
 | **422 Unprocessable Entity** | Validation failed: missing/invalid fields, blank name, `reps` ≤ 0, bad unit, weekday out of range, repeated weekday in a split, `null` for a required PATCH field |
 | **500** | A bug. Nothing returns 500 by design. |
@@ -59,8 +60,8 @@ Every `name` field (gyms, muscle groups, lifts, machines) is trimmed and must be
 
 | Resource | Scope |
 | --- | --- |
-| Gym | Whole app |
-| Muscle group | Whole app |
+| Gym | The user |
+| Muscle group | The user |
 | Lift | Its muscle group |
 | Machine | Its gym |
 
@@ -108,6 +109,9 @@ Only the fields you **send** are changed. For sets, nullable fields (`machine_id
 | Method | Path | Purpose | Success | Docs |
 | --- | --- | --- | --- | --- |
 | GET | `/api/health` | Liveness check | 200 | [settings-and-health](settings-and-health.md#health-check) |
+| POST | `/api/auth/login` | Log in; sets the session cookie | 200 | [auth](auth.md#log-in) |
+| POST | `/api/auth/logout` | Log this device out | 204 | [auth](auth.md#log-out) |
+| GET | `/api/auth/me` | Who is logged in (401 if nobody) | 200 | [auth](auth.md#who-is-logged-in) |
 | GET | `/api/gyms` | List gyms | 200 | [metadata](metadata-endpoints.md#list-gyms) |
 | POST | `/api/gyms` | Create (or find) a gym | 201 / 200 | [metadata](metadata-endpoints.md#create-a-gym) |
 | GET | `/api/muscle-groups` | List muscle groups | 200 | [metadata](metadata-endpoints.md#list-muscle-groups) |

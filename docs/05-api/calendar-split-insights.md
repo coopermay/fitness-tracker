@@ -4,6 +4,8 @@ The endpoints behind the Calendar tab, the weekly split in Settings, and the pla
 
 **Code:** [`routers/calendar.py`](../../backend/app/routers/calendar.py), [`routers/split.py`](../../backend/app/routers/split.py), [`routers/insights.py`](../../backend/app/routers/insights.py), logic in [`calendar.py`](../04-backend/domain-logic.md#calendarpy) and [`insights.py`](../04-backend/domain-logic.md#insightspy)
 
+**Login:** every endpoint on this page needs a [login](auth.md) (401 otherwise) and only sees the logged-in user's data. An id that belongs to another user is a 404, the same as an id that doesn't exist.
+
 ---
 
 ## Calendar

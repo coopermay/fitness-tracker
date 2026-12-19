@@ -44,8 +44,7 @@ Steps:
 
 ## Out of scope (by original design)
 
-These were explicitly excluded from the first version and still aren't built:
-- Authentication or multiple users
+These were explicitly excluded from the first version and still aren't built (logins were too, and have since been added, see [Logins](../05-api/auth.md)):
 - Offline mode (no service worker)
 - Assisted-lift handling (e.g. assisted pull-up machines, where *less* weight is harder)
 - Merging duplicate metadata
@@ -63,7 +62,7 @@ These were explicitly excluded from the first version and still aren't built:
 | "New best" vs calendar PR | `is_new_record` compares against all existing sets; the calendar replays by date. They can disagree for backdated sets. | Documented. Unify if it ever matters. |
 | Plateau rule | Uses the "first at a weight counts" PR rule, so trying any new weight clears a plateau | A deliberate choice; revisit if plateau flags feel too rare |
 | Archived items in the split | Split rows can reference archived muscle groups; they're silently ignored in the UI, and re-saving the split drops them | Low impact |
-| Metadata cache | Changes made outside the app (curl, `/docs`, another device) to `staleTime: Infinity` data need a page reload | By design (single user, single client) |
+| Metadata cache | Changes made outside the app (curl, `/docs`, another device) to `staleTime: Infinity` data need a page reload | By design (one person, one phone) |
 | Muscle group archive | Doesn't invalidate `insights` or `split` | Badges/chips only show visible groups, so it's invisible in practice |
 | Scaling | Calendar and insights load **all** sets per request | Fine for one person for years; add SQL filtering or paging if it grows |
 | Frontend tests | None automated | Manual smoke test + headless screenshots ([Testing](../08-testing/testing.md#manual-checks)) |
@@ -72,4 +71,4 @@ These were explicitly excluded from the first version and still aren't built:
 | `updated_at` | Only bumped by ORM updates, not raw SQL | Don't edit sets with raw SQL if you rely on it |
 | `httpx` deprecation warning | pytest warns that Starlette prefers `httpx2` | Harmless; switching is a deliberate dependency change |
 | Docker port 5432 | Published for dev convenience | Remove the `ports:` entry on a server |
-| Security | No auth, dev credentials, HTTP | Private network / Tailscale only ([Security notes](../07-operations/docker-and-deployment.md#security-notes)) |
+| Security | Blank owner login, dev credentials, no device approval yet | Private network / Tailscale only ([Security notes](../07-operations/docker-and-deployment.md#security-notes)) |

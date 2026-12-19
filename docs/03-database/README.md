@@ -1,6 +1,6 @@
 # Database overview
 
-Lift Tracker stores everything in **PostgreSQL 16**: seven application tables plus Alembic's bookkeeping table. This page shows how they relate and the conventions they share. Column-by-column detail is in [Tables](tables.md).
+Lift Tracker stores everything in **PostgreSQL 16**: nine application tables plus Alembic's bookkeeping table. Every table that holds someone's data has a `user_id`, so each login has its own muscle groups, lifts, machines, sets, split and settings. This page shows how they relate and the conventions they share. Column-by-column detail is in [Tables](tables.md).
 
 ---
 
@@ -8,26 +8,46 @@ Lift Tracker stores everything in **PostgreSQL 16**: seven application tables pl
 
 ```mermaid
 erDiagram
+    USERS ||--o{ LOGIN_SESSIONS : "logged in as"
+    USERS ||--|| SETTINGS : "has"
+    USERS ||--o{ GYMS : "owns"
+    USERS ||--o{ MUSCLE_GROUPS : "owns"
     GYMS ||--o{ MACHINES : "has"
     MUSCLE_GROUPS ||--o{ LIFTS : "contains"
     MUSCLE_GROUPS ||--o{ SPLIT_DAYS : "scheduled on"
     LIFTS ||--o{ SETS : "logged as"
     MACHINES |o--o{ SETS : "used for"
 
+    USERS {
+        int id PK
+        varchar username "unique on lower(trim(username))"
+        varchar password_hash "scrypt"
+        timestamptz created_at "default now()"
+    }
+    LOGIN_SESSIONS {
+        int id PK
+        int user_id FK
+        varchar token_hash "SHA-256 of the cookie token, unique"
+        timestamptz created_at "default now()"
+        timestamptz expires_at "login + 365 days"
+    }
     GYMS {
         int id PK
-        varchar name "unique on lower(trim(name))"
+        int user_id FK
+        varchar name "unique per user"
         boolean archived "default false"
         timestamptz created_at "default now()"
     }
     MUSCLE_GROUPS {
         int id PK
-        varchar name "unique on lower(trim(name))"
+        int user_id FK
+        varchar name "unique per user"
         boolean archived "default false"
         timestamptz created_at "default now()"
     }
     LIFTS {
         int id PK
+        int user_id FK
         varchar name "unique per muscle group"
         boolean archived "default false"
         timestamptz created_at "default now()"
@@ -36,6 +56,7 @@ erDiagram
     }
     MACHINES {
         int id PK
+        int user_id FK
         varchar name "unique per gym"
         boolean archived "default false"
         timestamptz created_at "default now()"
@@ -43,6 +64,7 @@ erDiagram
     }
     SETS {
         int id PK
+        int user_id FK
         int lift_id FK "required, indexed"
         int machine_id FK "nullable, indexed"
         numeric weight_value "NUMERIC 7,2 and >= 0"
@@ -55,7 +77,7 @@ erDiagram
         timestamptz updated_at "now(), bumped on update"
     }
     SETTINGS {
-        int id PK "always 1"
+        int user_id PK, FK
         weight_unit default_unit "default lbs"
         theme_base theme_base "default system"
         theme_accent theme_accent "default blue"
@@ -70,10 +92,13 @@ erDiagram
     }
     SPLIT_DAYS {
         int weekday PK "0 = Monday ... 6 = Sunday"
+        int user_id FK
         int muscle_group_id PK, FK
     }
 ```
 
+- `USERS` → everything: each user has one settings row and their own gyms, muscle groups and (through them) lifts, machines, sets and split. `lifts`, `machines`, `sets` and `split_days` also carry `user_id` directly (lines left out to keep the diagram readable), so every query can filter with one `WHERE user_id = …`.
+- `USERS` → `LOGIN_SESSIONS`: one row per logged-in device.
 - `GYMS` → `MACHINES`: every machine belongs to exactly one gym.
 - `MUSCLE_GROUPS` → `LIFTS`: every lift belongs to exactly one muscle group.
 - `LIFTS` → `SETS`: every set is for exactly one lift.
@@ -88,12 +113,14 @@ erDiagram
 
 | Table | Rows represent | Model class | Created in migration |
 | --- | --- | --- | --- |
+| [`users`](tables.md#users) | A login | `User` | `0007_users` |
+| [`login_sessions`](tables.md#login_sessions) | A logged-in device | `LoginSession` | `0007_users` |
 | [`gyms`](tables.md#gyms) | A place you train | `Gym` | `0001_initial_schema` |
 | [`muscle_groups`](tables.md#muscle_groups) | A Home-screen category | `MuscleGroup` | `0001_initial_schema` |
 | [`lifts`](tables.md#lifts) | An exercise | `Lift` | `0001_initial_schema` |
 | [`machines`](tables.md#machines) | A piece of equipment | `Machine` | `0001_initial_schema` |
 | [`sets`](tables.md#sets) | One logged set | `WorkoutSet` | `0001_initial_schema` |
-| [`settings`](tables.md#settings) | App settings (single row) | `Settings` | `0001_initial_schema` |
+| [`settings`](tables.md#settings) | One user's settings (one row per user) | `Settings` | `0001_initial_schema` |
 | [`split_days`](tables.md#split_days) | One muscle group on one weekday | `SplitDay` | `0002_split_days` |
 | [`alembic_version`](tables.md#alembic_version) | Current migration revision | — | Alembic itself |
 
@@ -104,12 +131,13 @@ Model classes are defined in [`backend/app/models.py`](../../backend/app/models.
 ## Conventions
 
 ### Metadata columns
-`gyms`, `muscle_groups`, `lifts` and `machines` all share four columns from the `MetadataBase` class:
+`gyms`, `muscle_groups`, `lifts` and `machines` all share five columns from the `MetadataBase` class:
 
 | Column | Type | Rule |
 | --- | --- | --- |
 | `id` | `integer` (serial) | Primary key |
-| `name` | `varchar(100)` | Stored **trimmed** but with original casing. Unique on `lower(trim(name))` within scope. |
+| `user_id` | `integer` | → `users.id`. The owner. |
+| `name` | `varchar(100)` | Stored **trimmed** but with original casing. Unique on `lower(trim(name))` within scope (per user for gyms and muscle groups, per muscle group for lifts, per gym for machines). |
 | `archived` | `boolean` | Default `false`. Archived rows are hidden from lists but never deleted. |
 | `created_at` | `timestamptz` | Set by the database (`now()`) |
 
@@ -141,9 +169,10 @@ Model classes are defined in [`backend/app/models.py`](../../backend/app/models.
 | `reps > 0` | ✅ check | ✅ `gt=0` | ✅ form validation |
 | `weight_value >= 0`, max 2 decimals | ✅ check + `NUMERIC(7,2)` | ✅ `ge=0`, `decimal_places=2` | ✅ regex |
 | Unit is lbs/kg/plates | ✅ enum | ✅ enum | ✅ segmented control |
-| One settings row | ✅ `id = 1` check | — | — |
+| One settings row per user | ✅ primary key `user_id` | — | — |
 | Weekday 0–6 | ✅ check | ✅ `ge=0, le=6` | ✅ fixed list |
 | Ids exist | ✅ foreign keys | ✅ `get_or_404` → 404 | — |
+| Rows belong to the logged-in user | — | ✅ `get_or_404(..., user.id)` and `WHERE user_id` → 404 | — |
 
 ---
 

@@ -36,7 +36,7 @@ select(model).where(func.lower(func.trim(model.name)) == func.lower(clean_name(n
 - `scope` narrows the search the same way the index does:
   - `find_by_name(session, Lift, "Curl", muscle_group_id=4)`
   - `find_by_name(session, Machine, "Barbell", gym_id=1)`
-  - no scope for gyms and muscle groups.
+  - `find_by_name(session, MuscleGroup, "Chest", user_id=1)` (gyms and muscle groups are unique per user)
 - Used by `metadata.create_or_restore`, `metadata.update_item` and the seed script.
 
 ---
@@ -46,16 +46,17 @@ select(model).where(func.lower(func.trim(model.name)) == func.lower(clean_name(n
 **File:** [`backend/app/metadata.py`](../../backend/app/metadata.py)
 Shared behaviour for the four metadata tables. This module (with `routers/split.py`) is the only place outside routers that raises `HTTPException`.
 
-### `get_or_404(session, model, item_id)`
-`session.get(model, item_id)`. If it's missing, raises **404** with `detail = "<ModelName> <id> not found"` (e.g. `"Lift 999 not found"`). Works for any table, and is used for ids from both the URL **and** the request body.
+### `get_or_404(session, model, item_id, user_id)`
+`session.get(model, item_id)`. If it's missing **or belongs to another user**, raises **404** with `detail = "<ModelName> <id> not found"` (e.g. `"Lift 999 not found"`). Works for any table with a `user_id`, and is used for ids from both the URL **and** the request body. `user_id` is required, so a call can't forget the ownership check. Another user's item looks exactly like one that doesn't exist, so ids reveal nothing.
 
-### `list_items(session, model, include_archived, **filters)`
+### `list_items(session, model, user_id, include_archived, **filters)`
+- Only that user's rows.
 - Orders by `id` (creation order).
 - Excludes archived rows unless `include_archived` is true.
 - Adds `where column == value` for each filter whose value **isn't None**, so `gym_id=None` means "all gyms".
 
 ### `create_or_restore(session, model, name, **scope) -> (item, created)`
-The idempotent create:
+The idempotent create. `scope` always includes `user_id` (plus `muscle_group_id` or `gym_id` for lifts and machines), which is both the uniqueness scope and the new row's owner:
 
 ```mermaid
 flowchart TD

@@ -4,6 +4,8 @@ Endpoints for logging, editing, listing and deleting individual sets. Sets are t
 
 **Code:** [`routers/sets.py`](../../backend/app/routers/sets.py), [`records.previous_best_reps`](../04-backend/domain-logic.md#previous_best_repssession-lift_id-machine_id-unit-weight---int--none)
 
+**Login:** every endpoint on this page needs a [login](auth.md) (401 otherwise) and only sees the logged-in user's data. An id that belongs to another user is a 404, the same as an id that doesn't exist.
+
 ### The set object (`SetRead`)
 
 | Field | Type | Notes |

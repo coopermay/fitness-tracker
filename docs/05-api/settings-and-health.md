@@ -26,7 +26,7 @@ Through nginx you'll get a **502 Bad Gateway** for a few seconds after `docker c
 
 ## Settings
 
-App-wide settings, stored as a single database row: the default unit, the theme, the target rep range and your body stats. (When users are added, this becomes one row per user.)
+Each user's settings, one database row per user: the default unit, the theme, the target rep range and body stats. Both endpoints need a [login](auth.md) and read or change only the logged-in user's row, so Mom's theme never changes yours.
 
 ### The settings object
 

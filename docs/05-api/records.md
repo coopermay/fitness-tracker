@@ -4,6 +4,8 @@
 
 **Code:** [`routers/lifts.py → get_lift_records`](../04-backend/routers.md#liftspy), algorithm in [`records.build_lift_records`](../04-backend/domain-logic.md#build_lift_recordslift-sets-machines_by_id---liftrecords)
 
+**Login:** every endpoint on this page needs a [login](auth.md) (401 otherwise) and only sees the logged-in user's data. An id that belongs to another user is a 404, the same as an id that doesn't exist.
+
 ---
 
 ## Request

@@ -2,6 +2,8 @@
 
 **Code:** [`routers/today.py`](../../backend/app/routers/today.py), logic in [`today.py`](../../backend/app/today.py) (see [Domain logic → today.py](../04-backend/domain-logic.md#todaypy))
 
+**Login:** every endpoint on this page needs a [login](auth.md) (401 otherwise) and only sees the logged-in user's data. An id that belongs to another user is a 404, the same as an id that doesn't exist.
+
 Everything the **Today** tab shows, in one request: today's split groups, your usual lifts in each, your best set, the goal, and what you've logged so far today.
 
 ---

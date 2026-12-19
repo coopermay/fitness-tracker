@@ -183,6 +183,8 @@ fitness-tracker/
 │   ├── app/
 │   │   ├── main.py            FastAPI app; mounts routers under /api
 │   │   ├── db.py              Engine, sessions, DATABASE_URL
+│   │   ├── auth.py            Passwords, session cookie, CurrentUser
+│   │   ├── users.py           create_user, copy_muscle_groups
 │   │   ├── models.py          Tables (SQLModel)
 │   │   ├── schemas.py         API bodies (Pydantic)
 │   │   ├── names.py           Name normalisation and lookup
@@ -196,7 +198,8 @@ fitness-tracker/
 │   │   └── routers/           One file per resource
 │   ├── migrations/            Alembic environment and versions
 │   ├── scripts/seed.py        Idempotent import of seed_data.json
-│   └── tests/                 pytest suite (102 tests)
+│   ├── scripts/create_user.py Add a login
+│   └── tests/                 pytest suite (139 tests)
 └── frontend/
     ├── package.json           npm scripts and dependencies
     ├── vite.config.ts         Dev server + /api proxy
@@ -245,4 +248,4 @@ The frontend caches all server data in TanStack Query. Rarely changing data (mus
 - Queries retry network and 5xx errors 3 times, but never retry 4xx.
 
 ### Security model
-Single user, no login, no CORS, development-grade database credentials (`lifts`/`lifts`). This is acceptable only because the app is reachable solely on your own machine or private Tailscale network. **Don't expose it to the public internet as-is.** See [Docker and deployment → Security](../07-operations/docker-and-deployment.md#security-notes).
+Logins with a session cookie, each user seeing only their own data ([Logins](../05-api/auth.md)). The owner's login is blank by choice, so the logins alone don't keep strangers out. No CORS, development-grade database credentials (`lifts`/`lifts`). For now this is acceptable only because the app is reachable solely on your own machine or private Tailscale network. **Don't expose it to the public internet until new devices need approval** ([Design decisions → Logins](design-decisions.md#39-logins-so-a-second-person-can-use-the-app)). See [Docker and deployment → Security](../07-operations/docker-and-deployment.md#security-notes).

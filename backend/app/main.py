@@ -1,6 +1,8 @@
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 
+from app.auth import get_current_user
 from app.routers import (
+    auth,
     body,
     calendar,
     gyms,
@@ -25,16 +27,14 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-api.include_router(gyms.router)
-api.include_router(muscle_groups.router)
-api.include_router(lifts.router)
-api.include_router(machines.router)
-api.include_router(sets.router)
-api.include_router(settings.router)
-api.include_router(calendar.router)
-api.include_router(split.router)
-api.include_router(insights.router)
-api.include_router(today.router)
-api.include_router(body.router)
+api.include_router(auth.router)
+
+# Everything else needs a login. Each endpoint also takes `user: CurrentUser`
+# to read only that user's rows; this makes a forgotten one fail closed.
+data_routers = [
+    gyms, muscle_groups, lifts, machines, sets, settings, calendar, split, insights, today, body,
+]
+for module in data_routers:
+    api.include_router(module.router, dependencies=[Depends(get_current_user)])
 
 app.include_router(api)

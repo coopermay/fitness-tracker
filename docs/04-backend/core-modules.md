@@ -1,10 +1,12 @@
 # Core modules
 
-The backbone of the backend: the app object, database connection, table definitions and API schemas.
+The backbone of the backend: the app object, database connection, logins, table definitions and API schemas.
 
 - [`app/__init__.py` and `app/routers/__init__.py`](#package-markers)
 - [`app/main.py`](#mainpy)
 - [`app/db.py`](#dbpy)
+- [`app/auth.py`](#authpy)
+- [`app/users.py`](#userspy)
 - [`app/models.py`](#modelspy)
 - [`app/schemas.py`](#schemaspy)
 
@@ -32,22 +34,21 @@ Both files are empty. Their only job is to make `app` and `app.routers` regular 
 | `api` | `APIRouter(prefix="/api")`, the parent router. Every endpoint lives under `/api` so the frontend (Vite in dev, nginx in Docker) only has to proxy one prefix. |
 | `health()` | `GET /api/health` → `{"status": "ok"}`. A liveness check that **doesn't touch the database**. |
 
-Routers are included in this order (the order only affects how `/docs` groups them):
+The auth router (login, logout, me) is included as is. Every other router needs a login:
 
 ```python
-api.include_router(gyms.router)
-api.include_router(muscle_groups.router)
-api.include_router(lifts.router)
-api.include_router(machines.router)
-api.include_router(sets.router)
-api.include_router(settings.router)
-api.include_router(calendar.router)
-api.include_router(split.router)
-api.include_router(insights.router)
-app.include_router(api)
+api.include_router(auth.router)
+
+data_routers = [
+    gyms, muscle_groups, lifts, machines, sets, settings, calendar, split, insights, today, body,
+]
+for module in data_routers:
+    api.include_router(module.router, dependencies=[Depends(get_current_user)])
 ```
 
-**Adding a router:** import the module in the `from app.routers import …` line and add an `api.include_router(...)` call.
+The router-level dependency is a safety net. Each endpoint also takes `user: CurrentUser` to filter by the user, and FastAPI runs `get_current_user` only once per request. If an endpoint forgets the parameter, it still answers 401 to anyone who isn't logged in. The list order only affects how `/docs` groups them.
+
+**Adding a router:** import the module in the `from app.routers import …` line and add it to `data_routers` (or include it on its own if it must work without a login).
 
 There's no CORS middleware, because the browser always reaches the API through a same-origin proxy. See [Design decisions → Same origin](../01-overview/design-decisions.md#17-same-origin-no-cors).
 
@@ -73,6 +74,42 @@ There's no CORS middleware, because the browser always reaches the API through a
 
 ---
 
+## auth.py
+
+**File:** [`backend/app/auth.py`](../../backend/app/auth.py)
+**Role:** password hashing, session tokens and the `CurrentUser` dependency. Uses only Python's standard library (`hashlib`, `hmac`, `secrets`).
+
+| Name | What it is |
+| --- | --- |
+| `SESSION_COOKIE` | `"lift_session"`, the cookie's name |
+| `SESSION_LIFETIME` | `timedelta(days=365)`. A device stays logged in for about a year. |
+| `hash_password(password)` | `scrypt$<salt hex>$<hash hex>` with a random 16-byte salt (`n=2**14, r=8, p=1`) |
+| `verify_password(password, stored)` | Recomputes with the stored salt and compares in constant time (`hmac.compare_digest`) |
+| `hash_token(token)` | Hex SHA-256. The database stores this, never the token itself. |
+| `find_user(session, username)` | Case-insensitive, trimmed lookup (mirrors `uq_users_username`) |
+| `start_session(session, user, response)` | Inserts a `LoginSession` with a fresh `secrets.token_urlsafe(32)` token and sets the cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, `Max-Age` one year |
+| `end_session(session, token, response)` | Deletes that device's `LoginSession` (if any) and clears the cookie |
+| `SessionToken` | `Annotated[str \| None, Cookie(alias="lift_session")]` |
+| `get_current_user(session, token)` | Finds an unexpired session for the cookie's token and returns its `User`, else **401** `"Not logged in"` |
+| `CurrentUser` | `Annotated[User, Depends(get_current_user)]`. Write `user: CurrentUser` in a route signature. |
+
+The cookie is `Secure`, so browsers only send it over HTTPS. `http://localhost` is the exception browsers make for development. Plain `http://homelab:8080` can't keep a login; use the HTTPS address.
+
+---
+
+## users.py
+
+**File:** [`backend/app/users.py`](../../backend/app/users.py)
+**Role:** creating users. Used by [`scripts/create_user.py`](../07-operations/docker-and-deployment.md#adding-a-login) and the test fixtures.
+
+| Name | What it is |
+| --- | --- |
+| `DEFAULT_GYM_NAME` | `"Main gym"` |
+| `create_user(session, username, password)` | Adds the user (username trimmed, password hashed), their settings row (all defaults) and one gym. Flushes; the caller commits. |
+| `copy_muscle_groups(session, from_user_id, to_user_id)` | Copies the other user's **non-archived** muscle group names, in order. Returns the names. |
+
+---
+
 ## models.py
 
 **File:** [`backend/app/models.py`](../../backend/app/models.py)
@@ -95,6 +132,7 @@ A factory returning a fresh `Field(...)` for `created_at`: `timestamptz`, `serve
 | Field | Python type | Column |
 | --- | --- | --- |
 | `id` | `int \| None` | primary key (`None` until inserted) |
+| `user_id` | `int` | FK `users.id`, `index=True` (from `user_id_field()`) |
 | `name` | `str` | `varchar(100)` |
 | `archived` | `bool` | `server_default false` |
 | `created_at` | `datetime \| None` | see `created_at_field()` |
@@ -103,19 +141,22 @@ A factory returning a fresh `Field(...)` for `created_at`: `timestamptz`, `serve
 
 | Class | Table | Extra fields | Table args |
 | --- | --- | --- | --- |
-| `Gym(MetadataBase)` | `gyms` | — | `Index("uq_gyms_name", text("lower(trim(name))"), unique=True)` |
-| `MuscleGroup(MetadataBase)` | `muscle_groups` | — | `uq_muscle_groups_name` on `lower(trim(name))` |
+| `User(SQLModel)` | `users` | `id`, `username: str`, `password_hash: str`, `created_at` | `uq_users_username` on `lower(trim(username))` |
+| `LoginSession(SQLModel)` | `login_sessions` | `id`, `user_id` (FK, index), `token_hash: str` (unique), `created_at`, `expires_at: datetime` | — |
+| `Gym(MetadataBase)` | `gyms` | — | `Index("uq_gyms_user_name", "user_id", text("lower(trim(name))"), unique=True)` |
+| `MuscleGroup(MetadataBase)` | `muscle_groups` | — | `uq_muscle_groups_user_name` on `(user_id, lower(trim(name)))` |
 | `Lift(MetadataBase)` | `lifts` | `muscle_group_id: int` (FK), `strength_machine_id: int \| None` (FK to `machines`; null = automatic) | `uq_lifts_muscle_group_name` on `(muscle_group_id, lower(trim(name)))` |
 | `Machine(MetadataBase)` | `machines` | `gym_id: int` (FK) | `uq_machines_gym_name` on `(gym_id, lower(trim(name)))` |
 | `WorkoutSet(SQLModel)` | `sets` | see below | `ck_sets_reps_positive`, `ck_sets_weight_non_negative` |
-| `Settings(SQLModel)` | `settings` | `id: int = 1`, `default_unit: WeightUnit`, `theme_base: ThemeBase`, `theme_accent: ThemeAccent`, `rep_range_min: int = 6`, `rep_range_max: int = 8`, `sex: Sex \| None`, `birth_date: date \| None`, `height_cm: Decimal \| None` (5,1), `weight_kg: Decimal \| None` (5,2), `activity_level: ActivityLevel`, `body_units: BodyUnits` | `ck_settings_single_row` (`id = 1`), `ck_settings_rep_range` (`1 ≤ min ≤ max ≤ 50`), `ck_settings_height` (50–275), `ck_settings_weight` (20–400) |
-| `SplitDay(SQLModel)` | `split_days` | `weekday: int` (PK), `muscle_group_id: int` (PK, FK) | `ck_split_days_weekday` (`0..6`) |
+| `Settings(SQLModel)` | `settings` | `user_id: int` (PK, FK), `default_unit: WeightUnit`, `theme_base: ThemeBase`, `theme_accent: ThemeAccent`, `rep_range_min: int = 6`, `rep_range_max: int = 8`, `sex: Sex \| None`, `birth_date: date \| None`, `height_cm: Decimal \| None` (5,1), `weight_kg: Decimal \| None` (5,2), `activity_level: ActivityLevel`, `body_units: BodyUnits` | `ck_settings_rep_range` (`1 ≤ min ≤ max ≤ 50`), `ck_settings_height` (50–275), `ck_settings_weight` (20–400) |
+| `SplitDay(SQLModel)` | `split_days` | `weekday: int` (PK), `user_id: int` (FK, index), `muscle_group_id: int` (PK, FK) | `ck_split_days_weekday` (`0..6`) |
 
 ### `WorkoutSet` fields
 
 | Field | Python type | Column details |
 | --- | --- | --- |
 | `id` | `int \| None` | primary key |
+| `user_id` | `int` | FK `users.id`, `index=True` |
 | `lift_id` | `int` | FK `lifts.id`, `index=True` |
 | `machine_id` | `int \| None` | FK `machines.id`, `index=True`, nullable |
 | `weight_value` | `Decimal` | `Numeric(7, 2)` |
@@ -191,6 +232,13 @@ Full column/constraint reference: [Tables](../03-database/tables.md).
 | `CalendarSet` | `id`, `machine_name: str \| None`, `weight_value`, `weight_unit`, `reps`, `approximate`, `is_pr` |
 | `CalendarLift` | `lift_id`, `lift_name`, `sets: list[CalendarSet]` (entry order) |
 | `CalendarDay` | `date`, `set_count`, `pr_count`, `lifts: list[CalendarLift]` (order first trained) |
+
+### Login schemas
+
+| Schema | Fields |
+| --- | --- |
+| `LoginBody` | `username: str` (max 100), `password: str` (max 200). Blank is allowed for both. |
+| `UserRead(ReadModel)` | `id`, `username` |
 
 ### Split, insights, settings schemas
 

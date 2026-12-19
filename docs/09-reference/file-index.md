@@ -44,6 +44,7 @@ When you add, rename or delete a file, update this page.
 | `docs/05-api/today.md` | `GET /today` |
 | `docs/05-api/body.md` | `GET /body` |
 | `docs/05-api/settings-and-health.md` | Settings, health |
+| `docs/05-api/auth.md` | Logins: log in, log out, who is logged in |
 | `docs/06-frontend/README.md` | Frontend architecture, routes, component tree |
 | `docs/06-frontend/routing-and-pages.md` | `main.tsx`, `App.tsx`, every page |
 | `docs/06-frontend/components.md` | Every component |
@@ -80,7 +81,9 @@ When you add, rename or delete a file, update this page.
 | `app/__init__.py` | Empty package marker | [Core modules](../04-backend/core-modules.md#package-markers) |
 | `app/main.py` | FastAPI app; `/api` router; `/api/health`; includes all routers | [Core modules](../04-backend/core-modules.md#mainpy) |
 | `app/db.py` | `DATABASE_URL`, engine, `get_session`, `SessionDep` | [Core modules](../04-backend/core-modules.md#dbpy) |
-| `app/models.py` | Table classes: `Gym`, `MuscleGroup`, `Lift`, `Machine`, `WorkoutSet`, `Settings`, `SplitDay`; `WeightUnit` | [Core modules](../04-backend/core-modules.md#modelspy), [Tables](../03-database/tables.md) |
+| `app/auth.py` | `hash_password`, `verify_password`, `start_session`, `end_session`, `get_current_user`, `CurrentUser` | [Core modules](../04-backend/core-modules.md#authpy), [Logins](../05-api/auth.md) |
+| `app/users.py` | `create_user`, `copy_muscle_groups` | [Core modules](../04-backend/core-modules.md#userspy) |
+| `app/models.py` | Table classes: `User`, `LoginSession`, `Gym`, `MuscleGroup`, `Lift`, `Machine`, `WorkoutSet`, `Settings`, `SplitDay`; `WeightUnit` | [Core modules](../04-backend/core-modules.md#modelspy), [Tables](../03-database/tables.md) |
 | `app/schemas.py` | Every API request/response model | [Core modules](../04-backend/core-modules.md#schemaspy) |
 | `app/names.py` | `clean_name`, `find_by_name` | [Domain logic](../04-backend/domain-logic.md#namespy) |
 | `app/metadata.py` | `get_or_404`, `list_items`, `create_or_restore`, `update_item` | [Domain logic](../04-backend/domain-logic.md#metadatapy) |
@@ -96,6 +99,7 @@ When you add, rename or delete a file, update this page.
 | File | Endpoints | Docs |
 | --- | --- | --- |
 | `routers/__init__.py` | Empty package marker | [Core modules](../04-backend/core-modules.md#package-markers) |
+| `routers/auth.py` | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | [Routers](../04-backend/routers.md#authpy), [API](../05-api/auth.md) |
 | `routers/gyms.py` | `GET/POST /gyms` | [Routers](../04-backend/routers.md#gymspy), [API](../05-api/metadata-endpoints.md#gyms) |
 | `routers/muscle_groups.py` | `GET/POST /muscle-groups`, `PATCH /muscle-groups/{id}` | [Routers](../04-backend/routers.md#muscle_groupspy), [API](../05-api/metadata-endpoints.md#muscle-groups) |
 | `routers/lifts.py` | `GET/POST /lifts`, `PATCH /lifts/{id}`, `GET /lifts/{id}/records` | [Routers](../04-backend/routers.md#liftspy), [API](../05-api/metadata-endpoints.md#lifts), [Records](../05-api/records.md) |
@@ -117,6 +121,7 @@ When you add, rename or delete a file, update this page.
 | `migrations/README` | Alembic's one-line placeholder | [Migrations](../03-database/migrations.md#files) |
 | `migrations/versions/0001_initial_schema.py` | All core tables, the enum, the settings row | [Migrations](../03-database/migrations.md#0001_initial_schemapy-revision-ba7a79739cdb) |
 | `migrations/versions/0002_split_days.py` | The `split_days` table | [Migrations](../03-database/migrations.md#0002_split_dayspy-revision-0002_split_days) |
+| `migrations/versions/0007_users.py` | `users`, `login_sessions`, `user_id` on every data table, settings per user | [Migrations](../03-database/migrations.md#0007_userspy-revision-0007_users) |
 | `migrations/versions/0006_lift_strength_machine.py` | `lifts.strength_machine_id` + FK | [Migrations](../03-database/migrations.md#0006_lift_strength_machinepy-revision-0006_lift_strength_machine) |
 | `migrations/versions/0005_settings_body.py` | Body stats columns, enums and checks on `settings` | [Migrations](../03-database/migrations.md#0005_settings_bodypy-revision-0005_settings_body) |
 | `migrations/versions/0004_settings_rep_range.py` | `settings.rep_range_min` / `rep_range_max` + check | [Migrations](../03-database/migrations.md#0004_settings_rep_rangepy-revision-0004_settings_rep_range) |
@@ -126,14 +131,16 @@ When you add, rename or delete a file, update this page.
 
 | File | What it is | Docs |
 | --- | --- | --- |
-| `scripts/seed.py` | Idempotent import of `seed_data.json` | [Seed data](../03-database/seed-data.md#how-the-script-works) |
+| `scripts/seed.py` | Idempotent import of `seed_data.json` (as the owner's data) | [Seed data](../03-database/seed-data.md#how-the-script-works) |
+| `scripts/create_user.py` | Adds a login with a copy of the owner's muscle groups | [Deployment](../07-operations/docker-and-deployment.md#adding-a-login) |
 
 ### backend/tests/
 
 | File | Tests | Docs |
 | --- | --- | --- |
-| `tests/conftest.py` | Fixtures: test DB, migrations, truncation, client | [Testing](../08-testing/testing.md#test-infrastructure-testsconftestpy) |
+| `tests/conftest.py` | Fixtures: test DB, migrations, truncation, the owner, `client`, `anonymous_client`, `mom_client` | [Testing](../08-testing/testing.md#test-infrastructure-testsconftestpy) |
 | `tests/test_health.py` | 1 | [Testing](../08-testing/testing.md#test_healthpy-1) |
+| `tests/test_auth.py` | 37 | [Testing](../08-testing/testing.md#test_authpy-37-logins-and-separate-data) |
 | `tests/test_metadata.py` | 15 | [Testing](../08-testing/testing.md#test_metadatapy-15-idempotent-create-archive-rename) |
 | `tests/test_records.py` | 19 | [Testing](../08-testing/testing.md#test_recordspy-19-epley-records-new-best-flag-progress) |
 | `tests/test_sets.py` | 7 | [Testing](../08-testing/testing.md#test_setspy-7-set-validation) |

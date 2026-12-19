@@ -13,16 +13,19 @@ M = TypeVar("M", bound=MetadataBase)
 T = TypeVar("T", bound=SQLModel)
 
 
-def get_or_404(session: Session, model: type[T], item_id: int) -> T:
+def get_or_404(session: Session, model: type[T], item_id: int, user_id: int) -> T:
+    """The item, if it exists and belongs to this user. Someone else's item is a 404 too."""
     item = session.get(model, item_id)
-    if item is None:
+    if item is None or item.user_id != user_id:
         raise HTTPException(status_code=404, detail=f"{model.__name__} {item_id} not found")
     return item
 
 
-def list_items(session: Session, model: type[M], include_archived: bool, **filters: int | None) -> list[M]:
-    """List in creation order, skipping archived items unless asked. None filters are ignored."""
-    statement = select(model).order_by(model.id)
+def list_items(
+    session: Session, model: type[M], user_id: int, include_archived: bool, **filters: int | None
+) -> list[M]:
+    """This user's items in creation order, skipping archived ones unless asked. None filters are ignored."""
+    statement = select(model).where(model.user_id == user_id).order_by(model.id)
     if not include_archived:
         statement = statement.where(model.archived == False)  # noqa: E712 (SQL comparison)
     for column_name, value in filters.items():
@@ -35,7 +38,7 @@ def create_or_restore(session: Session, model: type[M], name: str, **scope: int)
     """Idempotent create. Returns (item, created).
 
     If the name already exists in this scope (case-insensitively), return that
-    item instead, unarchiving it if needed.
+    item instead, unarchiving it if needed. `scope` must include user_id.
     """
     existing = find_by_name(session, model, name, **scope)
     if existing is not None:
