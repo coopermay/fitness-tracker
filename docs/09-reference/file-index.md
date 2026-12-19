@@ -207,6 +207,7 @@ When you add, rename or delete a file, update this page.
 
 | File | Route | Docs |
 | --- | --- | --- |
+| `pages/LoginPage.tsx` + `.module.css` | none (shown by `AuthGate`) | [Pages](../06-frontend/routing-and-pages.md#loginpage) |
 | `pages/HomePage.tsx` + `.module.css` | `/` | [Pages](../06-frontend/routing-and-pages.md#homepage) |
 | `pages/MuscleGroupPage.tsx` + `.module.css` | `/muscle-groups/:id` | [Pages](../06-frontend/routing-and-pages.md#musclegrouppage) |
 | `pages/LiftPage.tsx` + `.module.css` | `/lifts/:id` | [Pages](../06-frontend/routing-and-pages.md#liftpage) |
@@ -227,6 +228,7 @@ When you add, rename or delete a file, update this page.
 | File | What it is | Docs |
 | --- | --- | --- |
 | `components/AddByName.tsx` + `.module.css` | "+ Add" button → one-field form | [Components](../06-frontend/components.md#addbyname) |
+| `components/AuthGate.tsx` | Login page until someone is logged in | [Components](../06-frontend/components.md#authgate) |
 | `components/BackLink.tsx` + `.module.css` | Back pill | [Components](../06-frontend/components.md#backlink) |
 | `components/BodyFigure.tsx` + `.module.css` | SVG figure with a highlighted region | [Components](../06-frontend/components.md#bodyfigure) |
 | `components/DayDetails.tsx` + `.module.css` | Calendar day panel | [Components](../06-frontend/components.md#daydetails) |

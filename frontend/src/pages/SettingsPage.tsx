@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useCreateMuscleGroup, useSettings, useUpdateSettings } from '../api/queries'
+import { useCreateMuscleGroup, useLogout, useMe, useSettings, useUpdateSettings } from '../api/queries'
 import type { WeightUnit } from '../api/types'
 import { AddByName } from '../components/AddByName'
 import { QueryStatus } from '../components/QueryStatus'
@@ -15,6 +15,8 @@ export function SettingsPage() {
   const settings = useSettings()
   const updateSettings = useUpdateSettings()
   const createMuscleGroup = useCreateMuscleGroup()
+  const me = useMe()
+  const logout = useLogout()
   // Confirms the add, since the new group appears on Home, not on this page.
   const [addedMessage, setAddedMessage] = useState<string | null>(null)
 
@@ -122,6 +124,20 @@ export function SettingsPage() {
       {updateSettings.isError && (
         <p className={styles.error}>Couldn't save: {updateSettings.error.message}</p>
       )}
+
+      <h2 className={styles.sectionLabel}>Account</h2>
+      <p className={styles.hint}>
+        {me.data?.username ? `Logged in as ${me.data.username}.` : 'Logged in as the owner.'}
+      </p>
+      <button
+        type="button"
+        className={styles.logout}
+        disabled={logout.isPending}
+        onClick={() => window.confirm('Log out on this phone?') && logout.mutate()}
+      >
+        Log out
+      </button>
+      {logout.isError && <p className={styles.error}>Couldn't log out: {logout.error.message}</p>}
     </>
   )
 }

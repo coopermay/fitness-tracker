@@ -290,3 +290,15 @@ export interface StandardGuide {
   male: number[] // 1RM / bodyweight needed for each level
   female: number[]
 }
+
+// --- Logins --------------------------------------------------------------------
+
+export interface User {
+  id: number
+  username: string // the owner's is blank
+}
+
+export interface LoginBody {
+  username: string
+  password: string
+}

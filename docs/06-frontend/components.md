@@ -1,10 +1,11 @@
 # Components
 
-Every reusable component in [`frontend/src/components/`](../../frontend/src/components/). Each has a `.tsx` file and, except `QueryStatus`, a matching `.module.css` (class names are listed in [Styling](styling.md#component-and-page-modules)).
+Every reusable component in [`frontend/src/components/`](../../frontend/src/components/). Each has a `.tsx` file and, except `QueryStatus` and `AuthGate`, a matching `.module.css` (class names are listed in [Styling](styling.md#component-and-page-modules)).
 
 | Component | Purpose | Used by |
 | --- | --- | --- |
 | [AddByName](#addbyname) | Button that becomes a one-field "add by name" form | MuscleGroupPage, SettingsPage |
+| [AuthGate](#authgate) | Shows the login page until someone is logged in | main.tsx |
 | [BackLink](#backlink) | "‹ Previous page" pill; also sets the swipe-back target | MuscleGroupPage, LiftPage, SplitPage, ThemePage |
 | [BodyFigure](#bodyfigure) | SVG person with one body part highlighted | HomePage |
 | [DayDetails](#daydetails) | Calendar day panel above the tab bar | CalendarPage |
@@ -40,6 +41,27 @@ A dashed "+ Add …" button. Tapping it turns into a text input with **Add** and
 - `event.preventDefault()` stops the browser's full-page form submission.
 - On success it closes and clears the input. On failure it shows the error message (e.g. the API's `detail`).
 - The input has `autoFocus` and `maxLength={100}` (matching the API's name limit).
+
+---
+
+## AuthGate
+
+**File:** [`components/AuthGate.tsx`](../../frontend/src/components/AuthGate.tsx) (no CSS module)
+
+| Prop | Type | Meaning |
+| --- | --- | --- |
+| `children` | `ReactNode` | What's written between `<AuthGate>` and `</AuthGate>`: the whole `<App />` |
+
+Wraps the app in [`main.tsx`](routing-and-pages.md#maintsx). It calls `useMe()` and renders:
+
+| `useMe()` state | Renders |
+| --- | --- |
+| pending (the first `GET /auth/me`) | nothing (it's quick; "Loading…" would only flash) |
+| error (network down, 5xx) | `QueryStatus` "Couldn't load: …" |
+| `data === null` (401: nobody logged in) | [`LoginPage`](routing-and-pages.md#loginpage) |
+| a `User` | `children` |
+
+Because `App` isn't rendered until then, none of its queries run (and fail with 401) before login. When the login ends while the app is open, the global 401 handler sets `['me']` to `null` and this swaps back to the login page.
 
 ---
 

@@ -3,6 +3,7 @@
 How URLs map to screens (`App.tsx`), and a detailed reference for every page component in [`frontend/src/pages/`](../../frontend/src/pages/). Pages fetch data with hooks from the [data layer](data-layer.md) and assemble [components](components.md).
 
 - [`main.tsx`](#maintsx) · [`App.tsx`](#apptsx)
+- [Login page](#loginpage) (shown by `AuthGate`, not a route)
 - Pages: [Insights](#insightspage) · [Today](#todaypage) · [Home](#homepage) · [Muscle group](#musclegrouppage) · [Lift](#liftpage) · [Log set](#logsetpage) · [Edit set](#editsetpage) · [Calendar](#calendarpage) · [Settings](#settingspage) · [Weekly split](#splitpage) · [Theme](#themepage) · [Body stats](#bodypage) · [Not found](#notfoundpage)
 - [`FormPage.module.css`](#formpagemodulecss)
 
@@ -21,8 +22,23 @@ The entry point loaded by `index.html`.
   }
   ```
   Network errors and 5xx responses are retried up to 3 times. 4xx responses (404, 422…) fail immediately, because asking again won't change the answer. That's why an unknown lift shows "Not found" instantly.
-- Renders `<StrictMode><QueryClientProvider><BrowserRouter><App/></…>` into `#root`. `StrictMode` runs extra development-only checks (it renders twice in dev to surface impure code).
+- Gives the `QueryClient` a `QueryCache` and a `MutationCache` whose `onError` is `showLoginIfLoggedOut`: any **401** from any query or mutation sets the `['me']` cache to `null`, which makes `AuthGate` swap the app for the login page. That covers a login that expired or was ended on the server while the app was open.
+- Renders `<StrictMode><QueryClientProvider><BrowserRouter><AuthGate><App/></…>` into `#root`. [`AuthGate`](components.md#authgate) renders `App` only once someone is logged in. `StrictMode` runs extra development-only checks (it renders twice in dev to surface impure code).
 - Imports `index.css` (global styles and tokens).
+
+---
+
+## LoginPage
+
+**File:** [`pages/LoginPage.tsx`](../../frontend/src/pages/LoginPage.tsx) · **Route:** none ([`AuthGate`](components.md#authgate) shows it whenever nobody is logged in, at whatever URL you opened) · **Styles:** `LoginPage.module.css`
+
+**Data:** `useLogin()`.
+
+- "Lift Tracker" heading, then a form with **Username** and **Password** and a full-width **Log in** button ("Logging in…" while pending). No tab bar.
+- Both fields may be left blank (that's the owner's login), so there's no "required" check. There's deliberately no hint about it either, because strangers can see this page.
+- Inputs use `autoComplete="username"` / `"current-password"` so password managers can fill them, and the username has `autoCapitalize="none"` and `autoCorrect="off"` so iOS doesn't turn `mom` into `Mom` (usernames ignore case anyway; passwords don't).
+- A wrong login shows the API's message, "Wrong username or password", as an `role="alert"` line above the button.
+- On success, `useLogin` records the user in the `['me']` cache and `AuthGate` renders the app at the URL you were on.
 
 ---
 
@@ -293,7 +309,7 @@ A GitHub-style activity heatmap turned vertical: one row per week (Sunday to Sat
 
 **File:** [`pages/SettingsPage.tsx`](../../frontend/src/pages/SettingsPage.tsx) · **Route:** `/settings` (tab 4) · **Styles:** `SettingsPage.module.css`
 
-**Data:** `useSettings()` (blocks), `useUpdateSettings()`, `useCreateMuscleGroup()`.
+**Data:** `useSettings()` (blocks), `useUpdateSettings()`, `useCreateMuscleGroup()`, `useMe()`, `useLogout()`.
 
 **Sections**, in this order:
 1. **Muscle groups.** A hint ("New muscle groups appear on the Home screen."), then `AddByName` ("+ Add muscle group"). After adding, it shows "“Name” is on the Home screen." because the new tile isn't visible from here.
@@ -302,6 +318,7 @@ A GitHub-style activity heatmap turned vertical: one row per week (Sunday to Sat
 4. **Body stats.** Your saved height and weight as the hint (`5'10" • 165 lbs`, via `formatHeight`/`formatBodyweight` from [`body.ts`](utilities.md#bodyts)), or a description if none, then an "Edit body stats ›" row that opens [BodyPage](#bodypage).
 5. **Default unit.** A segmented control (lbs / kg / plates). Tapping calls `updateSettings.mutate({default_unit})`. The update is optimistic (the cache changes before the server answers), so the selection moves instantly.
 6. **Target reps.** Two `<select>`s (1–20), "6 to 8 reps", saving `{rep_range_min}` / `{rep_range_max}` on change. Options that would cross the other end are disabled. The hint names the move-up point (max + 1). Errors from either control show "Couldn't save: …".
+7. **Account.** "Logged in as mom." (or "Logged in as the owner." for the blank username), then a full-width **Log out** button (`.logout`, error-coloured text). It asks `window.confirm('Log out on this phone?')`, then `logout.mutate()`. Other devices stay logged in.
 
 The three rows use `SettingsLink` (in the same file): a `Link` styled `.linkRow` with a chevron.
 

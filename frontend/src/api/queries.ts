@@ -9,7 +9,7 @@
 // loaded they're never refetched automatically, only when we invalidate them.
 
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from './client'
+import { ApiError, apiDelete, apiGet, apiPatch, apiPost, apiPut } from './client'
 import type {
   BodyStats,
   CalendarDay,
@@ -30,11 +30,14 @@ import type {
   WorkoutSet,
   TodayResponse,
   StandardGuide,
+  User,
+  LoginBody,
 } from './types'
 
 // Query keys identify cached data. Keeping them in one place avoids typos.
 // Invalidating ['lifts'] also invalidates every ['lifts', ...] key under it.
 export const queryKeys = {
+  me: ['me'] as const,
   muscleGroups: ['muscle-groups'] as const,
   lifts: ['lifts'] as const,
   liftsForMuscleGroup: (muscleGroupId: number) => ['lifts', { muscleGroupId }] as const,
@@ -49,6 +52,50 @@ export const queryKeys = {
   today: ['today'] as const,
   body: ['body'] as const,
   standards: ['standards'] as const,
+}
+
+// --- Logins -----------------------------------------------------------------
+
+// Who is logged in, or null if nobody. A 401 is an answer here, not an error,
+// so the queryFn turns it into null (AuthGate then shows the login page).
+export function useMe() {
+  return useQuery({
+    queryKey: queryKeys.me,
+    queryFn: async () => {
+      try {
+        return await apiGet<User>('/auth/me')
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) {
+          return null
+        }
+        throw error
+      }
+    },
+    staleTime: Infinity,
+  })
+}
+
+export function useLogin() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: LoginBody) => apiPost<User>('/auth/login', body),
+    onSuccess: (user) => switchUser(queryClient, user),
+  })
+}
+
+export function useLogout() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => apiPost<void>('/auth/logout', {}),
+    onSuccess: () => switchUser(queryClient, null),
+  })
+}
+
+// Forget everything cached for the previous user, so the next person on this
+// phone never sees it, then record who is logged in now.
+function switchUser(queryClient: QueryClient, user: User | null) {
+  queryClient.setQueryData(queryKeys.me, user)
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== queryKeys.me[0] })
 }
 
 // --- Queries -----------------------------------------------------------------

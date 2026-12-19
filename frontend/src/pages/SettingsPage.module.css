@@ -175,3 +175,19 @@
   color: var(--text-muted);
   font-size: 0.9rem;
 }
+
+/* Account: a full-width outlined button, in the error colour */
+.logout {
+  width: 100%;
+  min-height: var(--tap-size);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--error);
+  font: inherit;
+  font-weight: 600;
+}
+
+.logout:active {
+  background: var(--surface-pressed);
+}

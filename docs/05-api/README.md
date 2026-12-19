@@ -144,6 +144,9 @@ Only the fields you **send** are changed. For sets, nullable fields (`machine_id
 
 | Endpoint | Hook (`frontend/src/api/queries.ts`) | Used on |
 | --- | --- | --- |
+| `POST /auth/login` | `useLogin` | Login page |
+| `POST /auth/logout` | `useLogout` | Settings (Log out) |
+| `GET /auth/me` | `useMe` | `AuthGate` (every page), Settings (Account) |
 | `GET /muscle-groups` | `useMuscleGroups` | Home, muscle group page, lift page (back label), Settings |
 | `POST /muscle-groups` | `useCreateMuscleGroup` | Settings |
 | `PATCH /muscle-groups/{id}` | `useUpdateMuscleGroup` | Muscle group page (Edit) |

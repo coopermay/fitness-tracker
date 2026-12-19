@@ -110,6 +110,7 @@ TypeScript features used here: `interface`, `extends` (like subclassing), union 
 
 ```ts
 export const queryKeys = {
+  me:                  ['me'],
   muscleGroups:        ['muscle-groups'],
   lifts:               ['lifts'],
   liftsForMuscleGroup: (id) => ['lifts', { muscleGroupId: id }],
@@ -125,6 +126,16 @@ export const queryKeys = {
 ```
 
 Keeping keys in one object avoids typos and makes it obvious what can be invalidated.
+
+### Login hooks
+
+| Hook | Request | Behaviour |
+| --- | --- | --- |
+| `useMe()` | `GET /auth/me` | Key `['me']`, `staleTime: Infinity`. Returns the `User`, or **`null`** when the API says 401: the `queryFn` catches that `ApiError` and returns `null`, because "nobody is logged in" is an answer, not an error. [`AuthGate`](components.md#authgate) reads it. |
+| `useLogin()` | `POST /auth/login {username, password}` | On success, `switchUser(queryClient, user)` |
+| `useLogout()` | `POST /auth/logout` | On success, `switchUser(queryClient, null)` |
+
+`switchUser` writes the new user (or `null`) into `['me']`, then **removes every other cached query**. The next person on the same phone never sees the previous person's data, even for a moment, and everything is fetched fresh for them.
 
 ### Query hooks
 
@@ -182,6 +193,8 @@ What each mutation refreshes. ✅ = invalidated (refetched), ✏️ = written di
 | Update settings | | | | | | ✏️ | | | | ✅ (rep range only) | ✅ |
 | Update split | | | | | | | | ✏️ | | ✅ | |
 | Create / update / delete set | | ✅ | ✅ (that lift) | | | | ✅ | | ✅ | ✅ | ✅ |
+| Log in / log out | ✏️ `me`, then **every other key removed** | | | | | | | | | | |
+| Any 401 (global handler) | ✏️ `me` = `null` | | | | | | | | | | |
 
 **When you add a query or mutation, update this table.** Reasoning behind some cells:
 - *Set changes → lifts*: the muscle group list shows each lift's `last_performed_on`.
@@ -204,6 +217,7 @@ Set once in [`main.tsx`](routing-and-pages.md#maintsx):
 | Option | Value | Effect |
 | --- | --- | --- |
 | `retry` | `(count, error) => !(error is ApiError && status < 500) && count < 3` | Retries network and 5xx errors up to 3 times; never retries 4xx |
+| `queryCache` / `mutationCache` `onError` | `showLoginIfLoggedOut` | Any 401 sets `['me']` to `null`, so `AuthGate` shows the login page |
 | everything else | TanStack defaults | e.g. refetch on window focus for stale queries, cached data kept 5 minutes after the last user unmounts |
 
 ---

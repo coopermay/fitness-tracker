@@ -263,6 +263,7 @@ There are no automated UI tests. After UI changes, run `npm run build && npm run
 11. **Narrow screen:** 320px and 390px in DevTools' device mode.
 12. **Today:** a tab per muscle group (with n/m done), 2 lifts each with Best and Goal; switching tabs keeps your place after logging; Log set → save → back on Today with the banner, ✓ Done and "1 of 2 done"; Cancel returns to Today; Show all; change Target reps in Settings and the targets update; on a rest day, the next training day shows.
 13. **Body stats + Insights:** Insights first shows the setup prompt; enter sex, date of birth, height and weight in ft/lbs, Save, follow the link to Insights and check the strength score, Your numbers (water, no age/BMR) and graded relative strength; on a lift with two machines, change "Relative strength uses" and see Insights follow; open "Which lifts get a grade?"; switch to cm/kg and the values convert; the Settings row shows `5'10" • 165 lbs`.
+14. **Logins:** opening the app logged out shows the login page with no tab bar; a wrong password shows "Wrong username or password"; blank fields log in as the owner; Settings → Account shows who is logged in; Log out (confirm) returns to the login page; logging in as `Mom` shows only her data (empty calendar), with nothing left from the previous user; deleting the session in the database (`DELETE FROM login_sessions`) and then tapping a tab returns to the login page.
 
 ---
 
