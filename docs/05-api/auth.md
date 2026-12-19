@@ -32,7 +32,7 @@ sequenceDiagram
 - **Who can log in:** the owner (blank username, blank password, created by migration `0007_users`) and anyone added with [`scripts/create_user.py`](../07-operations/docker-and-deployment.md#adding-a-login). There's no sign-up endpoint.
 - **Every new device needs the owner's approval**, including the owner's own. The password only decides *which* account; the approval is what lets a device in. That's why blank and simple passwords are acceptable even on the public internet.
 - **The approval link** is a separate random token. It works for **15 minutes** and **once**, and needs no login: whoever has the link can decide, so it only goes to the owner's inbox. Its address comes from the `APP_URL` setting, never from the request.
-- **At most 5 approval emails per hour** (correct logins, all users together). More get **429**, so bots that find the login page can't flood the inbox. Wrong passwords send nothing.
+- **At most 5 approval emails per hour per account** (correct logins). More get **429**, so bots that find the login page can't flood the inbox. It's per account so that a bot using up the blank owner login's allowance can't lock Mom out. Wrong passwords send nothing.
 - **The cookie** is `HttpOnly` (page scripts can't read it), `Secure` (HTTPS only, plus `http://localhost` in development) and `SameSite=Lax` (other sites can't make logged-in POST, PATCH or DELETE requests). It lasts **365 days**.
 - **The database stores only hashes** of the session and approval tokens, so a backup can't be used to log in. Passwords are stored as scrypt hashes with a random salt.
 - **Separate data:** every table has a `user_id`. Another user's id gives **404**, exactly like an id that doesn't exist.
@@ -81,7 +81,7 @@ The device name is a rough reading of the browser's User-Agent; the IP address i
 | Status | When |
 | --- | --- |
 | 401 `"Wrong username or password"` | Unknown user or wrong password (the same message for both). No email. |
-| 429 `"Too many logins right now. Try again in an hour."` | 5 approval emails were already sent in the last hour |
+| 429 `"Too many logins right now. Try again in an hour."` | 5 approval emails were already sent for this account in the last hour |
 | 503 `"Couldn't send the approval email. Try again later."` | Gmail refused or couldn't be reached. The pending login is deleted. |
 
 ---

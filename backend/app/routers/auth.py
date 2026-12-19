@@ -39,7 +39,7 @@ def login(body: LoginBody, request: Request, session: SessionDep, response: Resp
     user = find_user(session, body.username)
     if user is None or not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Wrong username or password")
-    if recent_login_count(session) >= approvals.MAX_APPROVAL_EMAILS_PER_HOUR:
+    if recent_login_count(session, user) >= approvals.MAX_APPROVAL_EMAILS_PER_HOUR:
         raise HTTPException(status_code=429, detail="Too many logins right now. Try again in an hour.")
 
     user_agent = request.headers.get("user-agent")
@@ -90,14 +90,13 @@ def find_approval(session: Session, approval_token: str) -> LoginSession:
     return login
 
 
-def approval_read(session: Session, login: LoginSession, status: ApprovalStatus | None = None) -> ApprovalRead:
-    if status is None:
-        if not is_pending(login):
-            status = ApprovalStatus.approved
-        elif approval_expired(login):
-            status = ApprovalStatus.expired
-        else:
-            status = ApprovalStatus.pending
+def approval_read(session: Session, login: LoginSession) -> ApprovalRead:
+    if not is_pending(login):
+        status = ApprovalStatus.approved
+    elif approval_expired(login):
+        status = ApprovalStatus.expired
+    else:
+        status = ApprovalStatus.pending
     return ApprovalRead(
         username=session.get(User, login.user_id).username,
         device=approvals.describe_device(login.user_agent),

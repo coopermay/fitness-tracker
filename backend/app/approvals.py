@@ -18,8 +18,9 @@ from email.message import EmailMessage
 
 # How long the emailed link works.
 APPROVAL_LINK_LIFETIME = timedelta(minutes=15)
-# Logins with the right password that may send an email per hour, in total,
-# so bots that find the login page can't flood the owner's inbox.
+# Logins with the right password that may send an email per hour, per account,
+# so bots that find the login page can't flood the owner's inbox. Per account,
+# so filling the blank owner login's allowance doesn't block Mom.
 MAX_APPROVAL_EMAILS_PER_HOUR = 5
 
 # Checked in order; the first match wins (e.g. Chrome's user agent also says "Safari").

@@ -33,7 +33,7 @@ All routers are mounted under `/api` by [`main.py`](core-modules.md#mainpy).
 
 | Handler | Route | Behaviour |
 | --- | --- | --- |
-| `login(body: LoginBody, request, session, response)` | `POST /auth/login` | `find_user` (case-insensitive) + `verify_password`; either failing is the same **401**. Then **429** if `recent_login_count` has reached the hourly cap. Otherwise `start_session` (pending, with `client_ip(request)` and the User-Agent) and `send_approval_email`; if sending raises, the login is deleted and it's **503**. Returns **202** `LoginPending`. |
+| `login(body: LoginBody, request, session, response)` | `POST /auth/login` | `find_user` (case-insensitive) + `verify_password`; either failing is the same **401**. Then **429** if `recent_login_count(session, user)` has reached that account's hourly cap. Otherwise `start_session` (pending, with `client_ip(request)` and the User-Agent) and `send_approval_email`; if sending raises, the login is deleted and it's **503**. Returns **202** `LoginPending`. |
 | `logout(session, token: SessionToken)` | `POST /auth/logout` | `end_session` deletes this device's session (approved or pending) and clears the cookie. Always **204**. |
 | `me(session, token)` | `GET /auth/me` | `find_login`: **401** if none or the approval link expired, **403** `"Waiting for approval"` if pending, else the user. The frontend polls it while waiting. |
 | `get_approval(approval_token, session)` | `GET /auth/approvals/{token}` | `find_approval` (by the token's hash; **404** if unknown), then `approval_read`: username, `describe_device`, IP, `created_at`, status `pending`/`approved`/`expired` |

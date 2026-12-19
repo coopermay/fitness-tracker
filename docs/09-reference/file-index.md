@@ -142,7 +142,7 @@ When you add, rename or delete a file, update this page.
 | --- | --- | --- |
 | `tests/conftest.py` | Fixtures: test DB, migrations, truncation, the owner, `outbox`, `client`, `anonymous_client`, `mom_client` | [Testing](../08-testing/testing.md#test-infrastructure-testsconftestpy) |
 | `tests/test_health.py` | 1 | [Testing](../08-testing/testing.md#test_healthpy-1) |
-| `tests/test_auth.py` | 57 | [Testing](../08-testing/testing.md#test_authpy-57-logins-approvals-and-separate-data) |
+| `tests/test_auth.py` | 58 | [Testing](../08-testing/testing.md#test_authpy-58-logins-approvals-and-separate-data) |
 | `tests/test_metadata.py` | 15 | [Testing](../08-testing/testing.md#test_metadatapy-15-idempotent-create-archive-rename) |
 | `tests/test_records.py` | 19 | [Testing](../08-testing/testing.md#test_recordspy-19-epley-records-new-best-flag-progress) |
 | `tests/test_sets.py` | 7 | [Testing](../08-testing/testing.md#test_setspy-7-set-validation) |

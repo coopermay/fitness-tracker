@@ -85,10 +85,14 @@ def start_session(
     return login, approval_token
 
 
-def recent_login_count(session: Session) -> int:
-    """Logins (each sent an approval email) in the last hour, for every user."""
+def recent_login_count(session: Session, user: User) -> int:
+    """This user's logins (each sent an approval email) in the last hour. Per user, so
+    someone using the blank owner login can't use up Mom's allowance too."""
     since = datetime.now(UTC) - timedelta(hours=1)
-    return len(session.exec(select(LoginSession.id).where(LoginSession.created_at > since)).all())
+    statement = select(func.count()).where(
+        LoginSession.user_id == user.id, LoginSession.created_at > since
+    )
+    return session.exec(statement).one()
 
 
 def is_pending(login: LoginSession) -> bool:

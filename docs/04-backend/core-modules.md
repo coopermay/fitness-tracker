@@ -89,7 +89,7 @@ There's no CORS middleware, because the browser always reaches the API through a
 | `hash_token(token)` | Hex SHA-256. The database stores this, never the token itself. |
 | `find_user(session, username)` | Case-insensitive, trimmed lookup (mirrors `uq_users_username`) |
 | `start_session(session, user, response, user_agent, ip_address)` | Inserts a **pending** `LoginSession` with two fresh `secrets.token_urlsafe(32)` tokens (the cookie's, and the approval link's, which expires in 15 minutes), stores the device's User-Agent and IP, and sets the cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, `Max-Age` one year. Returns `(login, approval_token)`. |
-| `recent_login_count(session)` | Logins created in the last hour, all users (each sent an email) |
+| `recent_login_count(session, user)` | That user's logins created in the last hour (each sent an email), counted in the database |
 | `is_pending(login)` / `approval_expired(login)` | Not approved yet / not approved and the link's time is up |
 | `find_login(session, token)` | This device's unexpired `LoginSession` (approved or not), or `None` |
 | `end_session(session, token, response)` | Deletes that device's `LoginSession` (if any) and clears the cookie |
@@ -109,7 +109,7 @@ The cookie is `Secure`, so browsers only send it over HTTPS. `http://localhost` 
 | Name | What it is |
 | --- | --- |
 | `APPROVAL_LINK_LIFETIME` | 15 minutes |
-| `MAX_APPROVAL_EMAILS_PER_HOUR` | 5, for all users together |
+| `MAX_APPROVAL_EMAILS_PER_HOUR` | 5 per account, so a bot filling the blank owner login's allowance doesn't block Mom |
 | `describe_device(user_agent)` | A rough name from the User-Agent: device (`iPhone`, `iPad`, `Android phone`, `Mac`, `Windows PC`, `Linux computer`) and browser (Edge, Chrome, Firefox, Google app, Safari; checked in that order because Chrome's User-Agent also says "Safari"). `"Unknown device"` otherwise. |
 | `app_url()` | `APP_URL` without a trailing slash (default `http://localhost:5173`) |
 | `approval_email(username, device, ip_address, approval_token)` | The `EmailMessage`: subject `Lift Tracker: approve a login for mom?` (or `you (blank username)`), device, IP and `{APP_URL}/approve/{token}` |

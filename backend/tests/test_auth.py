@@ -242,6 +242,16 @@ def test_approval_emails_are_capped_per_hour(anonymous_client, outbox):
     assert len(outbox) == approvals.MAX_APPROVAL_EMAILS_PER_HOUR
 
 
+def test_email_cap_is_per_account(anonymous_client, session, outbox):
+    """A bot filling up the blank owner login's allowance doesn't lock Mom out."""
+    create_user(session, "mom", "mom")
+    session.commit()
+    for _ in range(approvals.MAX_APPROVAL_EMAILS_PER_HOUR):
+        login(anonymous_client)
+    assert login(anonymous_client).status_code == 429
+    assert login(anonymous_client, "mom", "mom").status_code == 202
+
+
 def test_failed_email_leaves_no_login(anonymous_client, session, monkeypatch):
     def broken(message):
         raise OSError("smtp down")

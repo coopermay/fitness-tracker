@@ -35,7 +35,7 @@ This page covers the conventions that apply to every endpoint, then indexes all 
 | **404 Not Found** | An id in the **path or the body** doesn't exist, or belongs to another user |
 | **409 Conflict** | Renaming onto a name that another item in the same scope already uses; deciding on a login that's already approved or expired |
 | **422 Unprocessable Entity** | Validation failed: missing/invalid fields, blank name, `reps` ≤ 0, bad unit, weekday out of range, repeated weekday in a split, `null` for a required PATCH field |
-| **429 Too Many Requests** | More than 5 correct logins (approval emails) in an hour |
+| **429 Too Many Requests** | More than 5 correct logins (approval emails) for one account in an hour |
 | **503 Service Unavailable** | The approval email couldn't be sent (the login isn't kept) |
 | **500** | A bug. Nothing returns 500 by design. |
 

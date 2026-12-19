@@ -58,7 +58,7 @@ One device that logged in. The browser's `lift_session` cookie holds a random to
 | `ix_login_sessions_user_id` | `INDEX ON login_sessions (user_id)` |
 
 **Written by:** `POST /api/auth/login` (insert), `POST /api/auth/approvals/{token}` (approve sets `approved_at`; deny deletes), `POST /api/auth/logout` (delete)
-**Read by:** `app.auth.get_current_user`, on every request that needs a login; `GET /api/auth/me`; the approval endpoints; the hourly email cap
+**Read by:** `app.auth.get_current_user`, on every request that needs a login; `GET /api/auth/me`; the approval endpoints; the hourly email cap (counted per user)
 
 ---
 

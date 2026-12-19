@@ -119,7 +119,7 @@ That's a sign a mutation is awaiting a refetch that removes the item before navi
 ### No approval email arrives
 - Look at `docker compose logs backend` (or the uvicorn output in development). If it says **"Approval email NOT sent (GMAIL_APP_PASSWORD isn't set)"**, the `.env` settings are missing or the backend wasn't restarted after adding them (`docker compose up -d backend`). The link is printed right there, so you can approve from it anyway.
 - A **503 "Couldn't send the approval email"** on the login page means Gmail refused: check `GMAIL_ADDRESS` and that the App Password is still valid (it stops working if you change your Google password).
-- A **429 "Too many logins right now"** means 5 approval emails went out in the last hour. Wait, then try again.
+- A **429 "Too many logins right now"** means 5 approval emails went out for that account in the last hour (possibly a bot trying the blank login). Wait, then try again. Other accounts aren't affected.
 - Check spam. The email comes from your own address, to your own address.
 
 ### "Waiting for approval" never goes away

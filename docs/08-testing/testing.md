@@ -1,6 +1,6 @@
 # Testing
 
-How Lift Tracker is tested: the backend's automated pytest suite (159 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
+How Lift Tracker is tested: the backend's automated pytest suite (160 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
 
 ---
 
@@ -29,7 +29,7 @@ uv run pytest -k "plateau"                       # tests whose name matches
 uv run pytest -x                                 # stop at the first failure
 ```
 
-Expected output ends with `159 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
+Expected output ends with `160 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
 
 ---
 
@@ -76,7 +76,7 @@ Because tables are truncated **before** each test (not after), the last test's d
 | --- | --- |
 | `test_health_returns_ok` | `GET /api/health` → 200 `{"status": "ok"}`. Uses its own `TestClient` with no database. |
 
-### `test_auth.py` (57): logins, approvals and separate data
+### `test_auth.py` (58): logins, approvals and separate data
 | Test | Checks |
 | --- | --- |
 | `test_password_hash_round_trip` (×3) | Blank, short and long passwords verify; a wrong one doesn't; the password isn't in the stored hash |
@@ -97,6 +97,7 @@ Because tables are truncated **before** each test (not after), the last test's d
 | `test_expired_link_cant_approve_and_the_device_is_logged_out` | After 15 minutes: status expired, 409 to approve, `/auth/me` 401 |
 | `test_unknown_link_is_404` | GET and POST |
 | `test_approval_emails_are_capped_per_hour` | The 6th correct login in an hour → 429, no 6th email |
+| `test_email_cap_is_per_account` | With the owner's allowance used up, Mom still gets 202 |
 | `test_failed_email_leaves_no_login` | Sending raises → 503 and nothing stored |
 | `test_cancelling_a_pending_login` | Logout while waiting deletes it |
 | `test_describe_device` (×7) | iPhone Safari/Chrome, Android Chrome, Mac Safari, Windows Edge, curl, none |
