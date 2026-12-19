@@ -23,6 +23,13 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: postgresql+psycopg://lifts:lifts@db:5432/lifts
+      # Login approval emails. Set these in a .env file next to this one
+      # (git-ignored). Without GMAIL_APP_PASSWORD the email is printed to
+      # `docker compose logs backend` instead.
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      GMAIL_ADDRESS: ${GMAIL_ADDRESS:-}
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
+      APPROVAL_EMAIL_TO: ${APPROVAL_EMAIL_TO:-}
     volumes:
       # So the seed script can run inside the container:
       #   docker compose exec backend uv run --no-sync python -m scripts.seed

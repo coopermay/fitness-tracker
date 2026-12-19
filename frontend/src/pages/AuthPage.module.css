@@ -1,0 +1,138 @@
+.page {
+  max-width: 420px;
+  margin: 0 auto;
+  padding-top: 15vh;
+}
+
+.title {
+  margin: 0 0 28px;
+  font-size: 1.75rem;
+  text-align: center;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--tap-size);
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem; /* 16px+ stops iOS Safari zooming in on focus */
+  font-weight: normal;
+}
+
+.error {
+  margin: 0;
+  color: var(--error);
+}
+
+.submit {
+  min-height: 56px;
+  margin-top: 6px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.submit:disabled {
+  opacity: 0.5;
+}
+
+/* Shared by LoginPage, WaitingPage and ApprovePage */
+.text {
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+
+.muted {
+  margin: 0 0 24px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.success {
+  margin: 0 0 12px;
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.secondary,
+.deny {
+  width: 100%;
+  min-height: var(--tap-size);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+}
+
+.deny {
+  color: var(--error);
+}
+
+.secondary:active,
+.deny:active {
+  background: var(--surface-pressed);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.actions .submit {
+  margin-top: 0;
+}
+
+/* Who, which device, from where, when */
+.details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0 0 24px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.details dt {
+  color: var(--text-muted);
+}
+
+.details dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.homeLink {
+  display: block;
+  margin-top: 24px;
+  color: var(--accent);
+  text-align: center;
+}

@@ -34,7 +34,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    base(("base<br/>empty")) --> m1["ba7a79739cdb<br/>0001_initial_schema"] --> m2["0002_split_days<br/>weekly split"] --> m3["0003_settings_theme<br/>theme settings"] --> m4["0004_settings_rep_range<br/>target rep range"] --> m5["0005_settings_body<br/>body stats"] --> m6["0006_lift_strength_machine<br/>relative-strength machine"] --> m7["0007_users<br/>logins, per-user data"] --> head(("head"))
+    base(("base<br/>empty")) --> m1["ba7a79739cdb<br/>0001_initial_schema"] --> m2["0002_split_days<br/>weekly split"] --> m3["0003_settings_theme<br/>theme settings"] --> m4["0004_settings_rep_range<br/>target rep range"] --> m5["0005_settings_body<br/>body stats"] --> m6["0006_lift_strength_machine<br/>relative-strength machine"] --> m7["0007_users<br/>logins, per-user data"] --> m8["0008_login_approval<br/>approve new logins"] --> head(("head"))
 ```
 
 ### `0001_initial_schema.py` (revision `ba7a79739cdb`)
@@ -110,6 +110,13 @@ Created on 2026-12-19, hand-written. `down_revision = '0006_lift_strength_machin
 **Downgrade** deletes every row that doesn't belong to the owner, then reverses each step (settings gets `id = 1` and its check back). **Other users' data is lost on downgrade.**
 
 Before deploying it, it was run against a copy of the real database. Every endpoint (all 40, including each lift's records) returned exactly what the app returned before the migration.
+
+### `0008_login_approval.py` (revision `0008_login_approval`)
+Created on 2026-12-19, hand-written. `down_revision = '0007_users'`.
+
+**Upgrade** adds five nullable columns to `login_sessions`: `approved_at`, `approval_token_hash` (with the unique constraint `login_sessions_approval_token_hash_key`), `approval_expires_at`, `user_agent` and `ip_address`. Existing sessions get `approved_at = created_at`, so devices that were already logged in stay logged in.
+
+**Downgrade** deletes logins still waiting for approval (they'd otherwise become logged in), then drops the constraint and the columns.
 
 ---
 

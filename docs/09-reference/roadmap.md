@@ -71,4 +71,4 @@ These were explicitly excluded from the first version and still aren't built (lo
 | `updated_at` | Only bumped by ORM updates, not raw SQL | Don't edit sets with raw SQL if you rely on it |
 | `httpx` deprecation warning | pytest warns that Starlette prefers `httpx2` | Harmless; switching is a deliberate dependency change |
 | Docker port 5432 | Published for dev convenience | Remove the `ports:` entry on a server |
-| Security | Blank owner login, dev credentials, no device approval yet | Private network / Tailscale only ([Security notes](../07-operations/docker-and-deployment.md#security-notes)) |
+| Security | Blank owner login (gated by email approval), dev credentials inside Docker | HTTPS via Tailscale Funnel, database port closed ([Security notes](../07-operations/docker-and-deployment.md#security-notes)) |

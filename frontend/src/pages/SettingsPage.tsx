@@ -127,7 +127,10 @@ export function SettingsPage() {
 
       <h2 className={styles.sectionLabel}>Account</h2>
       <p className={styles.hint}>
-        {me.data?.username ? `Logged in as ${me.data.username}.` : 'Logged in as the owner.'}
+        {/* Settings only shows when logged in, so me.data is a User here. */}
+        {typeof me.data === 'object' && me.data?.username
+          ? `Logged in as ${me.data.username}.`
+          : 'Logged in as the owner.'}
       </p>
       <button
         type="button"

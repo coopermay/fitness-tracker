@@ -3,11 +3,16 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlmodel import select
 
+from app import approvals
+from app.approvals import describe_device
 from app.auth import SESSION_COOKIE, hash_password, verify_password
+from app.main import app
 from app.models import LoginSession
 from app.users import copy_muscle_groups, create_user
+from tests.conftest import approval_token
 
 # --- Passwords -----------------------------------------------------------------
 
@@ -27,11 +32,23 @@ def test_same_password_hashes_differently_each_time():
 # --- Logging in ----------------------------------------------------------------
 
 
-def test_owner_logs_in_with_blank_fields(anonymous_client):
-    response = anonymous_client.post("/api/auth/login", json={"username": "", "password": ""})
-    assert response.status_code == 200
-    assert response.json() == {"id": 1, "username": ""}
-    assert anonymous_client.get("/api/auth/me").json()["id"] == 1
+def login(client, username="", password=""):
+    return client.post("/api/auth/login", json={"username": username, "password": password})
+
+
+def test_owner_logs_in_with_blank_fields_after_approval(anonymous_client, outbox):
+    response = login(anonymous_client)
+    assert response.status_code == 202
+    assert response.json() == {"username": "", "status": "pending"}
+
+    me = anonymous_client.get("/api/auth/me")
+    assert me.status_code == 403
+    assert me.json()["detail"] == "Waiting for approval"
+    assert anonymous_client.get("/api/settings").status_code == 401  # not usable yet
+
+    anonymous_client.post(f"/api/auth/approvals/{approval_token(outbox[0])}", json={"approve": True})
+    assert anonymous_client.get("/api/auth/me").json() == {"id": 1, "username": ""}
+    assert anonymous_client.get("/api/settings").status_code == 200
 
 
 @pytest.mark.parametrize(
@@ -51,6 +68,7 @@ def test_username_ignores_case_and_spaces(anonymous_client, session):
     create_user(session, "mom", "mom")
     session.commit()
     response = anonymous_client.post("/api/auth/login", json={"username": " Mom ", "password": "mom"})
+    assert response.status_code == 202
     assert response.json()["username"] == "mom"
 
 
@@ -62,7 +80,7 @@ def test_password_is_case_sensitive(anonymous_client, session):
 
 
 def test_session_cookie_is_httponly_secure_and_only_its_hash_is_stored(anonymous_client, session):
-    response = anonymous_client.post("/api/auth/login", json={"username": "", "password": ""})
+    response = login(anonymous_client)
     cookie_header = response.headers["set-cookie"].lower()
     assert "httponly" in cookie_header and "secure" in cookie_header and "samesite=lax" in cookie_header
 
@@ -70,6 +88,7 @@ def test_session_cookie_is_httponly_secure_and_only_its_hash_is_stored(anonymous
     stored = session.exec(select(LoginSession)).one()
     assert stored.token_hash != token
     assert len(stored.token_hash) == 64
+    assert stored.approval_token_hash is not None and len(stored.approval_token_hash) == 64
 
 
 # --- Needing a login -------------------------------------------------------------
@@ -118,6 +137,141 @@ def test_expired_session_is_401(client, session):
     session.add(login)
     session.commit()
     assert client.get("/api/settings").status_code == 401
+
+
+# --- Approving by email ------------------------------------------------------------
+
+
+def test_wrong_password_sends_no_email(anonymous_client, outbox):
+    login(anonymous_client, password="nope")
+    assert outbox == []
+
+
+def test_approval_email_says_who_which_device_and_has_the_link(anonymous_client, session, outbox, monkeypatch):
+    monkeypatch.setenv("APP_URL", "https://homelab.example.ts.net/")
+    create_user(session, "mom", "mom")
+    session.commit()
+    iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1"
+    anonymous_client.post(
+        "/api/auth/login",
+        json={"username": "mom", "password": "mom"},
+        headers={"user-agent": iphone, "x-forwarded-for": "203.0.113.7, 172.18.0.1"},
+    )
+    [message] = outbox
+    body = message.get_content()
+    assert message["Subject"] == "Lift Tracker: approve a login for mom?"
+    assert "Device: iPhone, Safari" in body
+    assert "IP address: 203.0.113.7" in body
+    assert f"https://homelab.example.ts.net/approve/{approval_token(message)}" in body
+
+
+def test_owner_email_says_blank_username(anonymous_client, outbox):
+    login(anonymous_client)
+    assert outbox[0]["Subject"] == "Lift Tracker: approve a login for you (blank username)?"
+
+
+def test_link_uses_app_url_not_the_request_host(anonymous_client, outbox):
+    anonymous_client.post(
+        "/api/auth/login", json={"username": "", "password": ""}, headers={"host": "evil.example"}
+    )
+    assert "evil.example" not in outbox[0].get_content()
+
+
+def test_approval_page_shows_the_request(anonymous_client, outbox):
+    login(anonymous_client)
+    response = anonymous_client.get(f"/api/auth/approvals/{approval_token(outbox[0])}")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["username"] == "" and data["status"] == "pending"
+    assert data["device"] == "Unknown device"  # TestClient's user agent
+
+
+def test_approving_works_without_being_logged_in(anonymous_client, outbox):
+    login(anonymous_client)
+    token = approval_token(outbox[0])
+    approver = TestClient(app, base_url="https://testserver")  # a different browser, no cookie
+    response = approver.post(f"/api/auth/approvals/{token}", json={"approve": True})
+    assert response.json()["status"] == "approved"
+    assert anonymous_client.get("/api/auth/me").status_code == 200
+    assert approver.get("/api/auth/me").status_code == 401  # approving doesn't log the approver in
+
+
+def test_deny_deletes_the_login(anonymous_client, session, outbox):
+    login(anonymous_client)
+    token = approval_token(outbox[0])
+    response = anonymous_client.post(f"/api/auth/approvals/{token}", json={"approve": False})
+    assert response.json()["status"] == "denied"
+    assert session.exec(select(LoginSession)).all() == []
+    assert anonymous_client.get("/api/auth/me").status_code == 401
+    assert anonymous_client.get(f"/api/auth/approvals/{token}").status_code == 404
+
+
+def test_link_works_once(anonymous_client, outbox):
+    login(anonymous_client)
+    url = f"/api/auth/approvals/{approval_token(outbox[0])}"
+    anonymous_client.post(url, json={"approve": True})
+    again = anonymous_client.post(url, json={"approve": False})
+    assert again.status_code == 409
+    assert again.json()["detail"] == "This login is already approved."
+    assert anonymous_client.get("/api/auth/me").status_code == 200
+
+
+def test_expired_link_cant_approve_and_the_device_is_logged_out(anonymous_client, session, outbox):
+    login(anonymous_client)
+    stored = session.exec(select(LoginSession)).one()
+    stored.approval_expires_at = datetime.now(UTC) - timedelta(seconds=1)
+    session.add(stored)
+    session.commit()
+
+    url = f"/api/auth/approvals/{approval_token(outbox[0])}"
+    assert anonymous_client.get(url).json()["status"] == "expired"
+    assert anonymous_client.post(url, json={"approve": True}).status_code == 409
+    assert anonymous_client.get("/api/auth/me").status_code == 401
+
+
+def test_unknown_link_is_404(anonymous_client):
+    assert anonymous_client.get("/api/auth/approvals/made-up").status_code == 404
+    assert anonymous_client.post("/api/auth/approvals/made-up", json={"approve": True}).status_code == 404
+
+
+def test_approval_emails_are_capped_per_hour(anonymous_client, outbox):
+    for _ in range(approvals.MAX_APPROVAL_EMAILS_PER_HOUR):
+        assert login(anonymous_client).status_code == 202
+    response = login(anonymous_client)
+    assert response.status_code == 429
+    assert len(outbox) == approvals.MAX_APPROVAL_EMAILS_PER_HOUR
+
+
+def test_failed_email_leaves_no_login(anonymous_client, session, monkeypatch):
+    def broken(message):
+        raise OSError("smtp down")
+
+    monkeypatch.setattr(approvals, "send_email", broken)
+    response = login(anonymous_client)
+    assert response.status_code == 503
+    assert session.exec(select(LoginSession)).all() == []
+
+
+def test_cancelling_a_pending_login(anonymous_client, session):
+    login(anonymous_client)
+    assert anonymous_client.post("/api/auth/logout").status_code == 204
+    assert session.exec(select(LoginSession)).all() == []
+
+
+@pytest.mark.parametrize(
+    "user_agent, expected",
+    [
+        ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1", "iPhone, Safari"),
+        ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1", "iPhone, Chrome"),
+        ("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36", "Android phone, Chrome"),
+        ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15", "Mac, Safari"),
+        ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 Edg/131.0", "Windows PC, Edge"),
+        ("curl/8.7.1", "Unknown device"),
+        (None, "Unknown device"),
+    ],
+)
+def test_describe_device(user_agent, expected):
+    assert describe_device(user_agent) == expected
 
 
 # --- Logging out ----------------------------------------------------------------

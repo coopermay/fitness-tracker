@@ -1,6 +1,6 @@
 # Testing
 
-How Lift Tracker is tested: the backend's automated pytest suite (139 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
+How Lift Tracker is tested: the backend's automated pytest suite (159 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
 
 ---
 
@@ -29,7 +29,7 @@ uv run pytest -k "plateau"                       # tests whose name matches
 uv run pytest -x                                 # stop at the first failure
 ```
 
-Expected output ends with `139 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
+Expected output ends with `159 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
 
 ---
 
@@ -44,7 +44,7 @@ flowchart TD
     C --> D["alembic downgrade base<br/>alembic upgrade head<br/>(against lifts_test)"]
     D --> E["for each test"]
     E --> F["session fixture:<br/>TRUNCATE every table RESTART IDENTITY CASCADE<br/>+ create_user for the owner (id 1, blank login,<br/>default settings, Main gym)"]
-    F --> G["client fixture:<br/>override get_session → test session<br/>TestClient on https, logged in as the owner"]
+    F --> G["client fixture:<br/>override get_session → test session<br/>TestClient on https, logs in as the owner<br/>and approves with the link from the outbox"]
     G --> H["test runs real HTTP requests"]
     H --> E
 ```
@@ -55,7 +55,9 @@ flowchart TD
 | `create_test_database_if_missing()` | helper | Connects to the `postgres` database in `AUTOCOMMIT` mode (`CREATE DATABASE` can't run in a transaction) and creates `lifts_test` if needed |
 | `engine` | session | Creates the DB, runs Alembic **down then up** with `sqlalchemy.url` set on the Config (which `migrations/env.py` respects), yields an engine |
 | `session` | function | Empties every table (ids restart at 1), creates the owner with `create_user(session, "", "")` (user 1 with default settings and "Main gym"), then yields a `Session` |
-| `logged_in_client(username, password)` | helper | A `TestClient` with `base_url="https://testserver"` (the session cookie is `Secure`, so it isn't sent over plain http) that has logged in |
+| `outbox` | function, **autouse** | Replaces `approvals.send_email` with a list, so approval emails are collected instead of sent |
+| `approval_token(message)` | helper | The token from the link in an approval email |
+| `logged_in_client(username, password, outbox)` | helper | A `TestClient` with `base_url="https://testserver"` (the session cookie is `Secure`, so it isn't sent over plain http) that has logged in **and approved** the login with the emailed link |
 | `anonymous_client` | function | `app.dependency_overrides[get_session] = lambda: session`, so API requests use the test DB; yields a client that **isn't** logged in; clears the overrides afterwards |
 | `client` | function | Logged in as the owner. Almost every test uses this. |
 | `mom_client` | function | Creates user `mom`/`mom` and returns a client logged in as her, for tests that check users can't see each other's data |
@@ -74,16 +76,30 @@ Because tables are truncated **before** each test (not after), the last test's d
 | --- | --- |
 | `test_health_returns_ok` | `GET /api/health` → 200 `{"status": "ok"}`. Uses its own `TestClient` with no database. |
 
-### `test_auth.py` (37): logins and separate data
+### `test_auth.py` (57): logins, approvals and separate data
 | Test | Checks |
 | --- | --- |
 | `test_password_hash_round_trip` (×3) | Blank, short and long passwords verify; a wrong one doesn't; the password isn't in the stored hash |
 | `test_same_password_hashes_differently_each_time` | Random salt |
-| `test_owner_logs_in_with_blank_fields` | Blank username and password → 200 `{"id": 1, "username": ""}`, then `/auth/me` works |
+| `test_owner_logs_in_with_blank_fields_after_approval` | Blank fields → 202 pending; `/auth/me` 403 and data 401 until the link is approved, then both work |
 | `test_wrong_credentials_are_401` (×3) | Wrong password, unknown user, missing password → 401 with the same message; still logged out |
 | `test_username_ignores_case_and_spaces` | `" Mom "` logs in as `mom` |
 | `test_password_is_case_sensitive` | `Mom` ≠ `mom` for passwords |
-| `test_session_cookie_is_httponly_secure_and_only_its_hash_is_stored` | Cookie flags; the stored `token_hash` isn't the token |
+| `test_session_cookie_is_httponly_secure_and_only_its_hash_is_stored` | Cookie flags; the stored `token_hash` isn't the token; the approval token is hashed too |
+| `test_wrong_password_sends_no_email` | No email for a wrong password |
+| `test_approval_email_says_who_which_device_and_has_the_link` | Subject, `iPhone, Safari`, the first `X-Forwarded-For` IP, and `{APP_URL}/approve/{token}` |
+| `test_owner_email_says_blank_username` | "you (blank username)" in the subject |
+| `test_link_uses_app_url_not_the_request_host` | A forged `Host` header doesn't change the link |
+| `test_approval_page_shows_the_request` | `GET /auth/approvals/{token}` → pending, username, device |
+| `test_approving_works_without_being_logged_in` | A browser with no cookie can approve; it isn't logged in by doing so |
+| `test_deny_deletes_the_login` | Denied → no login row, the device gets 401, the link 404s |
+| `test_link_works_once` | A second decision → 409; the first one stands |
+| `test_expired_link_cant_approve_and_the_device_is_logged_out` | After 15 minutes: status expired, 409 to approve, `/auth/me` 401 |
+| `test_unknown_link_is_404` | GET and POST |
+| `test_approval_emails_are_capped_per_hour` | The 6th correct login in an hour → 429, no 6th email |
+| `test_failed_email_leaves_no_login` | Sending raises → 503 and nothing stored |
+| `test_cancelling_a_pending_login` | Logout while waiting deletes it |
+| `test_describe_device` (×7) | iPhone Safari/Chrome, Android Chrome, Mac Safari, Windows Edge, curl, none |
 | `test_data_endpoints_need_a_login` (×13) | Every data GET → 401 without a login |
 | `test_writes_need_a_login` | POST, PATCH, DELETE → 401 |
 | `test_health_needs_no_login` | `/api/health` stays public |
@@ -263,7 +279,7 @@ There are no automated UI tests. After UI changes, run `npm run build && npm run
 11. **Narrow screen:** 320px and 390px in DevTools' device mode.
 12. **Today:** a tab per muscle group (with n/m done), 2 lifts each with Best and Goal; switching tabs keeps your place after logging; Log set → save → back on Today with the banner, ✓ Done and "1 of 2 done"; Cancel returns to Today; Show all; change Target reps in Settings and the targets update; on a rest day, the next training day shows.
 13. **Body stats + Insights:** Insights first shows the setup prompt; enter sex, date of birth, height and weight in ft/lbs, Save, follow the link to Insights and check the strength score, Your numbers (water, no age/BMR) and graded relative strength; on a lift with two machines, change "Relative strength uses" and see Insights follow; open "Which lifts get a grade?"; switch to cm/kg and the values convert; the Settings row shows `5'10" • 165 lbs`.
-14. **Logins:** opening the app logged out shows the login page with no tab bar; a wrong password shows "Wrong username or password"; blank fields log in as the owner; Settings → Account shows who is logged in; Log out (confirm) returns to the login page; logging in as `Mom` shows only her data (empty calendar), with nothing left from the previous user; deleting the session in the database (`DELETE FROM login_sessions`) and then tapping a tab returns to the login page.
+14. **Logins:** opening the app logged out shows the login page with no tab bar; a wrong password shows "Wrong username or password"; blank fields show "Waiting for approval" and the uvicorn output prints the email; opening its link in another browser (or a private window) shows the request with Approve/Deny; Approve → the waiting page opens the app within 3 seconds; opening the link again shows "Approved" with no buttons; Settings → Account shows who is logged in; Log out (confirm) returns to the login page; logging in as `Mom` shows only her data (empty calendar), with nothing left from the previous user; deleting the session in the database (`DELETE FROM login_sessions`) and then tapping a tab returns to the login page.
 
 ---
 

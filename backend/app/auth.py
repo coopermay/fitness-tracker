@@ -2,8 +2,9 @@
 
 Logging in creates a LoginSession and puts a random token in an HttpOnly
 cookie. Only a SHA-256 hash of the token is stored, so a database backup
-can't be used to log in. Every data endpoint takes `user: CurrentUser` and
-only reads or writes that user's rows.
+can't be used to log in. The session is pending until the owner approves it
+by email (app/approvals.py). Every data endpoint takes `user: CurrentUser`
+(approved sessions only) and only reads or writes that user's rows.
 """
 
 import hashlib
@@ -16,6 +17,7 @@ from fastapi import Cookie, Depends, HTTPException, Response
 from sqlalchemy import func
 from sqlmodel import Session, select
 
+from app.approvals import APPROVAL_LINK_LIFETIME
 from app.db import SessionDep
 from app.models import LoginSession, User
 
@@ -54,15 +56,23 @@ def find_user(session: Session, username: str) -> User | None:
     return session.exec(statement).first()
 
 
-def start_session(session: Session, user: User, response: Response) -> None:
+def start_session(
+    session: Session, user: User, response: Response, user_agent: str | None, ip_address: str | None
+) -> tuple[LoginSession, str]:
+    """A pending login for this device. Returns it and the token for the approval link."""
     token = secrets.token_urlsafe(32)
-    session.add(
-        LoginSession(
-            user_id=user.id,
-            token_hash=hash_token(token),
-            expires_at=datetime.now(UTC) + SESSION_LIFETIME,
-        )
+    approval_token = secrets.token_urlsafe(32)
+    now = datetime.now(UTC)
+    login = LoginSession(
+        user_id=user.id,
+        token_hash=hash_token(token),
+        expires_at=now + SESSION_LIFETIME,
+        approval_token_hash=hash_token(approval_token),
+        approval_expires_at=now + APPROVAL_LINK_LIFETIME,
+        user_agent=(user_agent or "")[:500] or None,
+        ip_address=(ip_address or "")[:64] or None,
     )
+    session.add(login)
     session.commit()
     response.set_cookie(
         SESSION_COOKIE,
@@ -72,6 +82,32 @@ def start_session(session: Session, user: User, response: Response) -> None:
         secure=True,  # HTTPS only (browsers allow it on http://localhost too)
         samesite="lax",  # not sent on other sites' POST/PATCH/DELETE requests
     )
+    return login, approval_token
+
+
+def recent_login_count(session: Session) -> int:
+    """Logins (each sent an approval email) in the last hour, for every user."""
+    since = datetime.now(UTC) - timedelta(hours=1)
+    return len(session.exec(select(LoginSession.id).where(LoginSession.created_at > since)).all())
+
+
+def is_pending(login: LoginSession) -> bool:
+    return login.approved_at is None
+
+
+def approval_expired(login: LoginSession) -> bool:
+    return login.approved_at is None and login.approval_expires_at <= datetime.now(UTC)
+
+
+def find_login(session: Session, token: str | None) -> LoginSession | None:
+    """This device's unexpired login (approved or not), from the cookie's token."""
+    if token is None:
+        return None
+    statement = select(LoginSession).where(
+        LoginSession.token_hash == hash_token(token),
+        LoginSession.expires_at > datetime.now(UTC),
+    )
+    return session.exec(statement).first()
 
 
 def end_session(session: Session, token: str | None, response: Response) -> None:
@@ -89,20 +125,11 @@ SessionToken = Annotated[str | None, Cookie(alias=SESSION_COOKIE)]
 
 
 def get_current_user(session: SessionDep, token: SessionToken = None) -> User:
-    """The logged-in user, or 401."""
-    if token is not None:
-        statement = (
-            select(User)
-            .join(LoginSession, LoginSession.user_id == User.id)
-            .where(
-                LoginSession.token_hash == hash_token(token),
-                LoginSession.expires_at > datetime.now(UTC),
-            )
-        )
-        user = session.exec(statement).first()
-        if user is not None:
-            return user
-    raise HTTPException(status_code=401, detail="Not logged in")
+    """The logged-in user, or 401. A login still waiting for approval doesn't count."""
+    login = find_login(session, token)
+    if login is None or is_pending(login):
+        raise HTTPException(status_code=401, detail="Not logged in")
+    return session.get(User, login.user_id)
 
 
 # Use as a route parameter type: `user: CurrentUser`.

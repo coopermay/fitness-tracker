@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useLogin } from '../api/queries'
-import styles from './LoginPage.module.css'
+import styles from './AuthPage.module.css'
 
 // Not a route: AuthGate shows this instead of the app while nobody is logged in.
 // The fields may be left blank (that's the owner's login), so there's no

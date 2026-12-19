@@ -6,6 +6,7 @@ The backbone of the backend: the app object, database connection, logins, table 
 - [`app/main.py`](#mainpy)
 - [`app/db.py`](#dbpy)
 - [`app/auth.py`](#authpy)
+- [`app/approvals.py`](#approvalspy)
 - [`app/users.py`](#userspy)
 - [`app/models.py`](#modelspy)
 - [`app/schemas.py`](#schemaspy)
@@ -87,13 +88,33 @@ There's no CORS middleware, because the browser always reaches the API through a
 | `verify_password(password, stored)` | Recomputes with the stored salt and compares in constant time (`hmac.compare_digest`) |
 | `hash_token(token)` | Hex SHA-256. The database stores this, never the token itself. |
 | `find_user(session, username)` | Case-insensitive, trimmed lookup (mirrors `uq_users_username`) |
-| `start_session(session, user, response)` | Inserts a `LoginSession` with a fresh `secrets.token_urlsafe(32)` token and sets the cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, `Max-Age` one year |
+| `start_session(session, user, response, user_agent, ip_address)` | Inserts a **pending** `LoginSession` with two fresh `secrets.token_urlsafe(32)` tokens (the cookie's, and the approval link's, which expires in 15 minutes), stores the device's User-Agent and IP, and sets the cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, `Max-Age` one year. Returns `(login, approval_token)`. |
+| `recent_login_count(session)` | Logins created in the last hour, all users (each sent an email) |
+| `is_pending(login)` / `approval_expired(login)` | Not approved yet / not approved and the link's time is up |
+| `find_login(session, token)` | This device's unexpired `LoginSession` (approved or not), or `None` |
 | `end_session(session, token, response)` | Deletes that device's `LoginSession` (if any) and clears the cookie |
 | `SessionToken` | `Annotated[str \| None, Cookie(alias="lift_session")]` |
-| `get_current_user(session, token)` | Finds an unexpired session for the cookie's token and returns its `User`, else **401** `"Not logged in"` |
+| `get_current_user(session, token)` | `find_login`; returns its `User` only if it's **approved**, else **401** `"Not logged in"` |
 | `CurrentUser` | `Annotated[User, Depends(get_current_user)]`. Write `user: CurrentUser` in a route signature. |
 
 The cookie is `Secure`, so browsers only send it over HTTPS. `http://localhost` is the exception browsers make for development. Plain `http://homelab:8080` can't keep a login; use the HTTPS address.
+
+---
+
+## approvals.py
+
+**File:** [`backend/app/approvals.py`](../../backend/app/approvals.py)
+**Role:** the approval email. Standard library only (`smtplib`, `email`).
+
+| Name | What it is |
+| --- | --- |
+| `APPROVAL_LINK_LIFETIME` | 15 minutes |
+| `MAX_APPROVAL_EMAILS_PER_HOUR` | 5, for all users together |
+| `describe_device(user_agent)` | A rough name from the User-Agent: device (`iPhone`, `iPad`, `Android phone`, `Mac`, `Windows PC`, `Linux computer`) and browser (Edge, Chrome, Firefox, Google app, Safari; checked in that order because Chrome's User-Agent also says "Safari"). `"Unknown device"` otherwise. |
+| `app_url()` | `APP_URL` without a trailing slash (default `http://localhost:5173`) |
+| `approval_email(username, device, ip_address, approval_token)` | The `EmailMessage`: subject `Lift Tracker: approve a login for mom?` (or `you (blank username)`), device, IP and `{APP_URL}/approve/{token}` |
+| `send_email(message)` | Sends through `smtp.gmail.com:465` (SSL) as `GMAIL_ADDRESS` with `GMAIL_APP_PASSWORD`, to `APPROVAL_EMAIL_TO` (default the sender). **Without the password it prints the subject and text to the log** instead. The tests replace it with a list (the `outbox` fixture). |
+| `send_approval_email(...)` | `send_email(approval_email(...))`. Looks `send_email` up at call time so tests can swap it. |
 
 ---
 

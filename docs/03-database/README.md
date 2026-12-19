@@ -30,6 +30,11 @@ erDiagram
         varchar token_hash "SHA-256 of the cookie token, unique"
         timestamptz created_at "default now()"
         timestamptz expires_at "login + 365 days"
+        timestamptz approved_at "null while waiting"
+        varchar approval_token_hash "SHA-256 of the emailed link token"
+        timestamptz approval_expires_at "login + 15 minutes"
+        varchar user_agent "for the email"
+        varchar ip_address "for the email"
     }
     GYMS {
         int id PK
@@ -98,7 +103,7 @@ erDiagram
 ```
 
 - `USERS` → everything: each user has one settings row and their own gyms, muscle groups and (through them) lifts, machines, sets and split. `lifts`, `machines`, `sets` and `split_days` also carry `user_id` directly (lines left out to keep the diagram readable), so every query can filter with one `WHERE user_id = …`.
-- `USERS` → `LOGIN_SESSIONS`: one row per logged-in device.
+- `USERS` → `LOGIN_SESSIONS`: one row per device that logged in, pending until the owner approves it.
 - `GYMS` → `MACHINES`: every machine belongs to exactly one gym.
 - `MUSCLE_GROUPS` → `LIFTS`: every lift belongs to exactly one muscle group.
 - `LIFTS` → `SETS`: every set is for exactly one lift.
@@ -114,7 +119,7 @@ erDiagram
 | Table | Rows represent | Model class | Created in migration |
 | --- | --- | --- | --- |
 | [`users`](tables.md#users) | A login | `User` | `0007_users` |
-| [`login_sessions`](tables.md#login_sessions) | A logged-in device | `LoginSession` | `0007_users` |
+| [`login_sessions`](tables.md#login_sessions) | A device that logged in (pending or approved) | `LoginSession` | `0007_users` (approval columns in `0008_login_approval`) |
 | [`gyms`](tables.md#gyms) | A place you train | `Gym` | `0001_initial_schema` |
 | [`muscle_groups`](tables.md#muscle_groups) | A Home-screen category | `MuscleGroup` | `0001_initial_schema` |
 | [`lifts`](tables.md#lifts) | An exercise | `Lift` | `0001_initial_schema` |

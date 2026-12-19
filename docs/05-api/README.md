@@ -2,7 +2,7 @@
 
 Lift Tracker's backend is a JSON REST API. Everything is under **`/api`**. The frontend is its only client today, but the API is deliberately a clean standalone service so a native app could use it later.
 
-This page covers the conventions that apply to every endpoint, then indexes all 29 endpoints. Each area has its own page with full request/response details and real examples.
+This page covers the conventions that apply to every endpoint, then indexes all 31 endpoints. Each area has its own page with full request/response details and real examples.
 
 ---
 
@@ -13,7 +13,7 @@ This page covers the conventions that apply to every endpoint, then indexes all 
 | **Base URL (dev)** | `http://localhost:8000/api` (direct), or `http://localhost:5173/api` through Vite |
 | **Base URL (Docker)** | `http://<host>:8080/api` through nginx |
 | **Format** | JSON in and out (`Content-Type: application/json`) |
-| **Authentication** | A session cookie (`lift_session`) set by `POST /api/auth/login`. Everything except `/api/health` and `/api/auth/*` returns **401** without it, and each user only ever sees their own data. See [Logins](auth.md). |
+| **Authentication** | A session cookie (`lift_session`) set by `POST /api/auth/login`, which only works once the owner approves that device from an email. Everything except `/api/health` and `/api/auth/*` returns **401** without an approved login, and each user only ever sees their own data. See [Logins](auth.md). |
 | **CORS** | Not configured; the browser always uses a same-origin proxy |
 | **Interactive docs** | `http://localhost:8000/docs` (Swagger UI), `/redoc`, `/openapi.json` |
 | **Versioning** | None yet; the API and frontend ship together |
@@ -28,11 +28,15 @@ This page covers the conventions that apply to every endpoint, then indexes all 
 | --- | --- |
 | **200 OK** | Successful read or update. Also an idempotent create that found an **existing** item. |
 | **201 Created** | An item was actually created (metadata or a set) |
+| **202 Accepted** | `POST /auth/login` with the right password: the device now waits for the owner's approval |
 | **204 No Content** | `DELETE /sets/{id}` or `POST /auth/logout` succeeded (empty body) |
 | **401 Unauthorized** | Not logged in (`"Not logged in"`), or wrong username or password at login |
+| **403 Forbidden** | `GET /auth/me` only: this device's login is waiting for approval |
 | **404 Not Found** | An id in the **path or the body** doesn't exist, or belongs to another user |
-| **409 Conflict** | Renaming onto a name that another item in the same scope already uses |
+| **409 Conflict** | Renaming onto a name that another item in the same scope already uses; deciding on a login that's already approved or expired |
 | **422 Unprocessable Entity** | Validation failed: missing/invalid fields, blank name, `reps` ≤ 0, bad unit, weekday out of range, repeated weekday in a split, `null` for a required PATCH field |
+| **429 Too Many Requests** | More than 5 correct logins (approval emails) in an hour |
+| **503 Service Unavailable** | The approval email couldn't be sent (the login isn't kept) |
 | **500** | A bug. Nothing returns 500 by design. |
 
 ### Error bodies
@@ -109,9 +113,11 @@ Only the fields you **send** are changed. For sets, nullable fields (`machine_id
 | Method | Path | Purpose | Success | Docs |
 | --- | --- | --- | --- | --- |
 | GET | `/api/health` | Liveness check | 200 | [settings-and-health](settings-and-health.md#health-check) |
-| POST | `/api/auth/login` | Log in; sets the session cookie | 200 | [auth](auth.md#log-in) |
-| POST | `/api/auth/logout` | Log this device out | 204 | [auth](auth.md#log-out) |
-| GET | `/api/auth/me` | Who is logged in (401 if nobody) | 200 | [auth](auth.md#who-is-logged-in) |
+| POST | `/api/auth/login` | Log in; sets the cookie and emails the owner for approval | 202 | [auth](auth.md#log-in) |
+| POST | `/api/auth/logout` | Log this device out (or cancel a waiting login) | 204 | [auth](auth.md#log-out) |
+| GET | `/api/auth/me` | Who is logged in (403 waiting, 401 nobody) | 200 | [auth](auth.md#who-is-logged-in) |
+| GET | `/api/auth/approvals/{token}` | The emailed link: who is asking, and its status | 200 | [auth](auth.md#see-a-login-request) |
+| POST | `/api/auth/approvals/{token}` | Approve or deny that login | 200 | [auth](auth.md#approve-or-deny) |
 | GET | `/api/gyms` | List gyms | 200 | [metadata](metadata-endpoints.md#list-gyms) |
 | POST | `/api/gyms` | Create (or find) a gym | 201 / 200 | [metadata](metadata-endpoints.md#create-a-gym) |
 | GET | `/api/muscle-groups` | List muscle groups | 200 | [metadata](metadata-endpoints.md#list-muscle-groups) |
@@ -146,7 +152,9 @@ Only the fields you **send** are changed. For sets, nullable fields (`machine_id
 | --- | --- | --- |
 | `POST /auth/login` | `useLogin` | Login page |
 | `POST /auth/logout` | `useLogout` | Settings (Log out) |
-| `GET /auth/me` | `useMe` | `AuthGate` (every page), Settings (Account) |
+| `GET /auth/me` | `useMe` | `AuthGate` (every page; every 3 s while waiting), Settings (Account) |
+| `GET /auth/approvals/{token}` | `useApproval` | Approve page |
+| `POST /auth/approvals/{token}` | `useDecideApproval` | Approve page |
 | `GET /muscle-groups` | `useMuscleGroups` | Home, muscle group page, lift page (back label), Settings |
 | `POST /muscle-groups` | `useCreateMuscleGroup` | Settings |
 | `PATCH /muscle-groups/{id}` | `useUpdateMuscleGroup` | Muscle group page (Edit) |

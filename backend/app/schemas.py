@@ -7,7 +7,8 @@ numbers in responses).
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated
+from enum import StrEnum
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -35,6 +36,34 @@ class LoginBody(BaseModel):
 class UserRead(ReadModel):
     id: int
     username: str
+
+
+class LoginPending(BaseModel):
+    """POST /auth/login: the device waits until the owner approves it."""
+
+    username: str
+    status: Literal["pending"] = "pending"
+
+
+class ApprovalStatus(StrEnum):
+    pending = "pending"
+    approved = "approved"
+    denied = "denied"
+    expired = "expired"
+
+
+class ApprovalRead(BaseModel):
+    """What the approval link's page shows."""
+
+    username: str
+    device: str
+    ip_address: str | None
+    requested_at: datetime
+    status: ApprovalStatus
+
+
+class ApprovalDecision(BaseModel):
+    approve: bool
 
 
 # --- Metadata ---------------------------------------------------------------

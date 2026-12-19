@@ -1,11 +1,12 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router'
+import { BrowserRouter, Route, Routes } from 'react-router'
 import { ApiError } from './api/client'
 import { queryKeys } from './api/queries'
 import App from './App.tsx'
 import { AuthGate } from './components/AuthGate'
+import { ApprovePage } from './pages/ApprovePage'
 import './index.css'
 
 // One cache for all server data, shared by every component.
@@ -40,9 +41,19 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <AuthGate>
-          <App />
-        </AuthGate>
+        <Routes>
+          {/* The emailed approval link works without logging in: its token is the proof. */}
+          <Route path="/approve/:token" element={<ApprovePage />} />
+          {/* Everything else needs a login. App has its own <Routes> inside. */}
+          <Route
+            path="*"
+            element={
+              <AuthGate>
+                <App />
+              </AuthGate>
+            }
+          />
+        </Routes>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

@@ -111,6 +111,7 @@ TypeScript features used here: `interface`, `extends` (like subclassing), union 
 ```ts
 export const queryKeys = {
   me:                  ['me'],
+  approval:            (token) => ['approval', token],
   muscleGroups:        ['muscle-groups'],
   lifts:               ['lifts'],
   liftsForMuscleGroup: (id) => ['lifts', { muscleGroupId: id }],
@@ -131,11 +132,13 @@ Keeping keys in one object avoids typos and makes it obvious what can be invalid
 
 | Hook | Request | Behaviour |
 | --- | --- | --- |
-| `useMe()` | `GET /auth/me` | Key `['me']`, `staleTime: Infinity`. Returns the `User`, or **`null`** when the API says 401: the `queryFn` catches that `ApiError` and returns `null`, because "nobody is logged in" is an answer, not an error. [`AuthGate`](components.md#authgate) reads it. |
-| `useLogin()` | `POST /auth/login {username, password}` | On success, `switchUser(queryClient, user)` |
+| `useMe()` | `GET /auth/me` | Key `['me']`, `staleTime: Infinity`. Returns a `Me`: the `User`, **`'pending'`** on 403 (waiting for approval) or **`null`** on 401. The `queryFn` catches those `ApiError`s because they're answers, not errors. `refetchInterval` is 3000 ms while the data is `'pending'`, otherwise off. [`AuthGate`](components.md#authgate) reads it. |
+| `useLogin()` | `POST /auth/login {username, password}` → 202 `LoginPending` | On success, `switchUser(queryClient, 'pending')` |
+| `useApproval(token)` | `GET /auth/approvals/{token}` | Key `['approval', token]`, default `staleTime`. For the approve page. |
+| `useDecideApproval(token)` | `POST /auth/approvals/{token} {approve}` | On success, `setQueryData(['approval', token], response)` |
 | `useLogout()` | `POST /auth/logout` | On success, `switchUser(queryClient, null)` |
 
-`switchUser` writes the new user (or `null`) into `['me']`, then **removes every other cached query**. The next person on the same phone never sees the previous person's data, even for a moment, and everything is fetched fresh for them.
+`switchUser` writes the new state (`'pending'` or `null`) into `['me']`, then **removes every other cached query**. The next person on the same phone never sees the previous person's data, even for a moment, and everything is fetched fresh for them.
 
 ### Query hooks
 
@@ -193,6 +196,7 @@ What each mutation refreshes. ✅ = invalidated (refetched), ✏️ = written di
 | Update settings | | | | | | ✏️ | | | | ✅ (rep range only) | ✅ |
 | Update split | | | | | | | | ✏️ | | ✅ | |
 | Create / update / delete set | | ✅ | ✅ (that lift) | | | | ✅ | | ✅ | ✅ | ✅ |
+| Decide approval | ✏️ that `approval` | | | | | | | | | | |
 | Log in / log out | ✏️ `me`, then **every other key removed** | | | | | | | | | | |
 | Any 401 (global handler) | ✏️ `me` = `null` | | | | | | | | | | |
 

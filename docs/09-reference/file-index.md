@@ -83,6 +83,7 @@ When you add, rename or delete a file, update this page.
 | `app/db.py` | `DATABASE_URL`, engine, `get_session`, `SessionDep` | [Core modules](../04-backend/core-modules.md#dbpy) |
 | `app/auth.py` | `hash_password`, `verify_password`, `start_session`, `end_session`, `get_current_user`, `CurrentUser` | [Core modules](../04-backend/core-modules.md#authpy), [Logins](../05-api/auth.md) |
 | `app/users.py` | `create_user`, `copy_muscle_groups` | [Core modules](../04-backend/core-modules.md#userspy) |
+| `app/approvals.py` | `describe_device`, `approval_email`, `send_email` (Gmail or the log), link lifetime and hourly cap | [Core modules](../04-backend/core-modules.md#approvalspy) |
 | `app/models.py` | Table classes: `User`, `LoginSession`, `Gym`, `MuscleGroup`, `Lift`, `Machine`, `WorkoutSet`, `Settings`, `SplitDay`; `WeightUnit` | [Core modules](../04-backend/core-modules.md#modelspy), [Tables](../03-database/tables.md) |
 | `app/schemas.py` | Every API request/response model | [Core modules](../04-backend/core-modules.md#schemaspy) |
 | `app/names.py` | `clean_name`, `find_by_name` | [Domain logic](../04-backend/domain-logic.md#namespy) |
@@ -99,7 +100,7 @@ When you add, rename or delete a file, update this page.
 | File | Endpoints | Docs |
 | --- | --- | --- |
 | `routers/__init__.py` | Empty package marker | [Core modules](../04-backend/core-modules.md#package-markers) |
-| `routers/auth.py` | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | [Routers](../04-backend/routers.md#authpy), [API](../05-api/auth.md) |
+| `routers/auth.py` | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `GET/POST /auth/approvals/{token}` | [Routers](../04-backend/routers.md#authpy), [API](../05-api/auth.md) |
 | `routers/gyms.py` | `GET/POST /gyms` | [Routers](../04-backend/routers.md#gymspy), [API](../05-api/metadata-endpoints.md#gyms) |
 | `routers/muscle_groups.py` | `GET/POST /muscle-groups`, `PATCH /muscle-groups/{id}` | [Routers](../04-backend/routers.md#muscle_groupspy), [API](../05-api/metadata-endpoints.md#muscle-groups) |
 | `routers/lifts.py` | `GET/POST /lifts`, `PATCH /lifts/{id}`, `GET /lifts/{id}/records` | [Routers](../04-backend/routers.md#liftspy), [API](../05-api/metadata-endpoints.md#lifts), [Records](../05-api/records.md) |
@@ -121,6 +122,7 @@ When you add, rename or delete a file, update this page.
 | `migrations/README` | Alembic's one-line placeholder | [Migrations](../03-database/migrations.md#files) |
 | `migrations/versions/0001_initial_schema.py` | All core tables, the enum, the settings row | [Migrations](../03-database/migrations.md#0001_initial_schemapy-revision-ba7a79739cdb) |
 | `migrations/versions/0002_split_days.py` | The `split_days` table | [Migrations](../03-database/migrations.md#0002_split_dayspy-revision-0002_split_days) |
+| `migrations/versions/0008_login_approval.py` | Approval columns on `login_sessions` | [Migrations](../03-database/migrations.md#0008_login_approvalpy-revision-0008_login_approval) |
 | `migrations/versions/0007_users.py` | `users`, `login_sessions`, `user_id` on every data table, settings per user | [Migrations](../03-database/migrations.md#0007_userspy-revision-0007_users) |
 | `migrations/versions/0006_lift_strength_machine.py` | `lifts.strength_machine_id` + FK | [Migrations](../03-database/migrations.md#0006_lift_strength_machinepy-revision-0006_lift_strength_machine) |
 | `migrations/versions/0005_settings_body.py` | Body stats columns, enums and checks on `settings` | [Migrations](../03-database/migrations.md#0005_settings_bodypy-revision-0005_settings_body) |
@@ -138,9 +140,9 @@ When you add, rename or delete a file, update this page.
 
 | File | Tests | Docs |
 | --- | --- | --- |
-| `tests/conftest.py` | Fixtures: test DB, migrations, truncation, the owner, `client`, `anonymous_client`, `mom_client` | [Testing](../08-testing/testing.md#test-infrastructure-testsconftestpy) |
+| `tests/conftest.py` | Fixtures: test DB, migrations, truncation, the owner, `outbox`, `client`, `anonymous_client`, `mom_client` | [Testing](../08-testing/testing.md#test-infrastructure-testsconftestpy) |
 | `tests/test_health.py` | 1 | [Testing](../08-testing/testing.md#test_healthpy-1) |
-| `tests/test_auth.py` | 37 | [Testing](../08-testing/testing.md#test_authpy-37-logins-and-separate-data) |
+| `tests/test_auth.py` | 57 | [Testing](../08-testing/testing.md#test_authpy-57-logins-approvals-and-separate-data) |
 | `tests/test_metadata.py` | 15 | [Testing](../08-testing/testing.md#test_metadatapy-15-idempotent-create-archive-rename) |
 | `tests/test_records.py` | 19 | [Testing](../08-testing/testing.md#test_recordspy-19-epley-records-new-best-flag-progress) |
 | `tests/test_sets.py` | 7 | [Testing](../08-testing/testing.md#test_setspy-7-set-validation) |
@@ -207,7 +209,10 @@ When you add, rename or delete a file, update this page.
 
 | File | Route | Docs |
 | --- | --- | --- |
-| `pages/LoginPage.tsx` + `.module.css` | none (shown by `AuthGate`) | [Pages](../06-frontend/routing-and-pages.md#loginpage) |
+| `pages/LoginPage.tsx` | none (shown by `AuthGate`) | [Pages](../06-frontend/routing-and-pages.md#loginpage) |
+| `pages/WaitingPage.tsx` | none (shown by `AuthGate` while waiting for approval) | [Pages](../06-frontend/routing-and-pages.md#waitingpage) |
+| `pages/ApprovePage.tsx` | `/approve/:token` | [Pages](../06-frontend/routing-and-pages.md#approvepage) |
+| `pages/AuthPage.module.css` | Shared by the login, waiting and approve pages | [Styling](../06-frontend/styling.md#component-and-page-modules) |
 | `pages/HomePage.tsx` + `.module.css` | `/` | [Pages](../06-frontend/routing-and-pages.md#homepage) |
 | `pages/MuscleGroupPage.tsx` + `.module.css` | `/muscle-groups/:id` | [Pages](../06-frontend/routing-and-pages.md#musclegrouppage) |
 | `pages/LiftPage.tsx` + `.module.css` | `/lifts/:id` | [Pages](../06-frontend/routing-and-pages.md#liftpage) |
@@ -228,7 +233,7 @@ When you add, rename or delete a file, update this page.
 | File | What it is | Docs |
 | --- | --- | --- |
 | `components/AddByName.tsx` + `.module.css` | "+ Add" button → one-field form | [Components](../06-frontend/components.md#addbyname) |
-| `components/AuthGate.tsx` | Login page until someone is logged in | [Components](../06-frontend/components.md#authgate) |
+| `components/AuthGate.tsx` | Login or waiting page until this device is logged in | [Components](../06-frontend/components.md#authgate) |
 | `components/BackLink.tsx` + `.module.css` | Back pill | [Components](../06-frontend/components.md#backlink) |
 | `components/BodyFigure.tsx` + `.module.css` | SVG figure with a highlighted region | [Components](../06-frontend/components.md#bodyfigure) |
 | `components/DayDetails.tsx` + `.module.css` | Calendar day panel | [Components](../06-frontend/components.md#daydetails) |

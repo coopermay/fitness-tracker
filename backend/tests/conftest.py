@@ -11,6 +11,8 @@ owner (user 1, blank username and password, with default settings and a gym).
 """
 
 import os
+import re
+from email.message import EmailMessage
 from pathlib import Path
 
 import pytest
@@ -20,6 +22,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, make_url, text
 from sqlmodel import Session
 
+from app import approvals
 from app.db import get_session
 from app.main import app
 from app.users import create_user
@@ -72,11 +75,27 @@ def session(engine):
         yield session
 
 
-def logged_in_client(username: str, password: str) -> TestClient:
+@pytest.fixture(autouse=True)
+def outbox(monkeypatch) -> list[EmailMessage]:
+    """Approval emails are collected here instead of being sent."""
+    sent: list[EmailMessage] = []
+    monkeypatch.setattr(approvals, "send_email", sent.append)
+    return sent
+
+
+def approval_token(message: EmailMessage) -> str:
+    """The token from the link in an approval email."""
+    return re.search(r"/approve/(\S+)", message.get_content()).group(1)
+
+
+def logged_in_client(username: str, password: str, outbox: list[EmailMessage]) -> TestClient:
+    """Logs in, then approves the login with the link from the email it sent."""
     # https, because the session cookie is Secure and isn't sent over plain http.
     test_client = TestClient(app, base_url="https://testserver")
     response = test_client.post("/api/auth/login", json={"username": username, "password": password})
-    assert response.status_code == 200, response.text
+    assert response.status_code == 202, response.text
+    approval = test_client.post(f"/api/auth/approvals/{approval_token(outbox[-1])}", json={"approve": True})
+    assert approval.status_code == 200, approval.text
     return test_client
 
 
@@ -89,17 +108,17 @@ def anonymous_client(session):
 
 
 @pytest.fixture
-def client(anonymous_client):
+def client(anonymous_client, outbox):
     """An API client logged in as the owner, using the test database."""
-    return logged_in_client("", "")
+    return logged_in_client("", "", outbox)
 
 
 @pytest.fixture
-def mom_client(session, anonymous_client):
+def mom_client(session, anonymous_client, outbox):
     """A second user, logged in."""
     create_user(session, "mom", "mom")
     session.commit()
-    return logged_in_client("mom", "mom")
+    return logged_in_client("mom", "mom", outbox)
 
 
 @pytest.fixture

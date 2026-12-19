@@ -217,7 +217,20 @@ Users are created with a script; there's no sign-up page. The new user gets defa
 docker compose exec backend uv run --no-sync python -m scripts.create_user mom mom   # Docker
 cd backend && uv run python -m scripts.create_user mom mom                           # dev
 ```
-The owner (blank username and password) is created by migration `0007_users`. See [Logins](../05-api/auth.md).
+The owner (blank username and password) is created by migration `0007_users`. Every new device, the owner's included, then needs approval from the emailed link. See [Logins](../05-api/auth.md).
+
+### Approval emails
+The backend reads its email settings from a `.env` file next to `docker-compose.yml` (git-ignored, so the App Password never reaches the repository):
+```bash
+APP_URL=https://homelab.taild92ca0.ts.net
+GMAIL_ADDRESS=you@gmail.com
+GMAIL_APP_PASSWORD=abcd efgh ijkl mnop
+# APPROVAL_EMAIL_TO=you@gmail.com   (defaults to GMAIL_ADDRESS)
+```
+- `APP_URL` must be the address people actually open, because it's the start of the link in the email.
+- The App Password comes from Google Account → Security → 2-Step Verification → App passwords. Google may refuse to create one for up to a week if it doesn't trust the device yet.
+- After changing `.env`, run `docker compose up -d backend` to apply it.
+- Without `GMAIL_APP_PASSWORD`, nothing is sent: the email (with its link) is printed by `docker compose logs backend`, so you can still approve by copying the link from there.
 
 ### Updating the deployment
 ```bash
@@ -235,10 +248,11 @@ This app was designed for **a private network**:
 
 | Aspect | Current state | Implication |
 | --- | --- | --- |
-| Authentication | Logins with a session cookie; each user sees only their own data | The owner's login is blank, so anyone who can reach the app can log in as the owner |
+| Authentication | Logins with a session cookie; each user sees only their own data; **every new device needs the owner's approval by email** | A blank or guessed password only gets as far as "Waiting for approval" |
+| Secrets | The Gmail App Password, in the git-ignored `.env` on the server | Anyone with it can send email as you; revoke it in your Google Account if it leaks |
 | Database credentials | `lifts` / `lifts` in `docker-compose.yml` | Fine on a private network; not a secret |
 | Postgres port | Published on host 5432 | Convenient for dev; on a server you can remove the `ports:` entry from `db` |
 | Transport | Plain HTTP on 8080 | Tailscale encrypts traffic between devices; `tailscale serve` adds HTTPS |
 | CORS | Not configured | Only same-origin pages can call the API from a browser |
 
-**Do not expose port 8080 (or 5432) to the public internet** with this setup. Keep it on your LAN or Tailscale. Before it goes public, new devices must need approval (planned, see [Design decisions → Logins](../01-overview/design-decisions.md#39-logins-so-a-second-person-can-use-the-app)), it must be served over HTTPS (the session cookie requires it), and the database port must be closed.
+**Never publish port 8080 or 5432 directly.** To make the app public, use HTTPS in front of it (`tailscale funnel` on the homelab, so the session cookie works) with the database port closed (the homelab's `docker-compose.override.yml` removes it) and approval emails set up.

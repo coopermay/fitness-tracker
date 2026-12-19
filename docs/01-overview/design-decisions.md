@@ -199,7 +199,7 @@ A log of the significant choices made while building Lift Tracker: what was deci
 ## 39. Logins so a second person can use the app
 **Decision:** Accounts with a username and password, so the owner's mom can use the app with her own data. The owner's username and password are both **blank**, and Mom's are `mom`/`mom`. Users are created with a script (`scripts/create_user.py`); there's no sign-up page. A new user starts with a copy of the owner's muscle group names and nothing else. A device stays logged in for a year, with Log out in Settings.
 **Why:** The owner didn't want to remember a password, and a sign-up page would only invite strangers. The app is going on the public internet so Mom can reach it without installing Tailscale.
-**Consequences:** On their own, blank and guessable passwords would let anyone in, so the plan is for every new device to need the owner's **approval by email** before its login works. Until that's in place, the app must stay on the private Tailscale network.
+**Consequences:** On their own, blank and guessable passwords would let anyone in, so every new device needs the owner's **approval by email** before its login works ([decision 42](#42-new-devices-need-the-owners-approval-by-email)).
 
 ## 40. `user_id` on every data table
 **Decision:** `gyms`, `muscle_groups`, `lifts`, `machines`, `sets`, `split_days` and `settings` all carry `user_id`, even where it could be found through a parent (a set's lift's muscle group).
@@ -210,6 +210,11 @@ A log of the significant choices made while building Lift Tracker: what was deci
 **Decision:** Logging in stores a session row and sets a random token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie. Only the token's SHA-256 hash is stored. Passwords use scrypt with a random salt. Everything uses Python's standard library.
 **Why:** A database row can be revoked (Log out deletes it), unlike a signed token such as a JWT, and it needs no secret key to manage. `HttpOnly` keeps page scripts away from the token, `SameSite=Lax` plus the JSON-only API blocks other sites from making logged-in changes, and hashing means a leaked backup can't be used to log in. No new dependencies.
 **Consequences:** Every request does one indexed lookup. Expired sessions stay in the table, ignored, until someone cleans them up. The cookie needs HTTPS, so plain `http://homelab:8080` can't keep a login; use the HTTPS address. `http://localhost` works in development.
+
+## 42. New devices need the owner's approval by email
+**Decision:** A correct username and password only start a **pending** login. The server emails the owner the account, a rough device name, the IP address and a link. The link opens an Approve/Deny page that needs no login, works once, and expires after 15 minutes. The waiting device checks every 3 seconds and opens the app once approved. At most 5 approval emails go out per hour. The email is sent through the owner's Gmail with an App Password, using Python's `smtplib`. Without the password the email is printed to the server log.
+**Why:** It was the owner's idea. It makes blank and simple passwords safe enough to put the app on the public internet (so Mom needs no Tailscale), because the password only picks the account. The link's random token is the proof, so the owner can approve from any browser, including their own phone's very first login. The link's address comes from the `APP_URL` setting rather than the request, so a forged `Host` header can't send it to another site. The hourly cap stops bots from flooding the inbox. Gmail needs no new service or dependency. Approving inside the app (no email) was considered and set aside.
+**Consequences:** Anyone who can read the owner's email can approve logins. If Gmail sending fails, the login fails (503) and isn't kept, but devices already logged in carry on. Google can refuse to create an App Password for up to a week on an account it doesn't trust yet; until then the printed link in `docker compose logs backend` works. The device name and IP are only hints: both can be faked. Migration 0008 adds the approval columns to `login_sessions`.
 
 ---
 

@@ -34,7 +34,7 @@ A login. Migration `0007_users` creates the owner (id 1, blank username and pass
 
 ## login_sessions
 
-One logged-in device. The browser's `lift_session` cookie holds a random token. Only its SHA-256 hash is stored, so a database backup can't be used to log in.
+One device that logged in. The browser's `lift_session` cookie holds a random token. Only its SHA-256 hash is stored, so a database backup can't be used to log in. A new row is **pending** (`approved_at` null) until the owner opens the emailed link and approves it; only approved rows let a device use the app.
 
 **Model:** `LoginSession(SQLModel, table=True)`
 
@@ -45,9 +45,20 @@ One logged-in device. The browser's `lift_session` cookie holds a random token. 
 | `token_hash` | `varchar(64)` | no | — | Hex SHA-256 of the cookie's token. Unique. |
 | `created_at` | `timestamptz` | no | `now()` | |
 | `expires_at` | `timestamptz` | no | — | 365 days after login. Expired rows are ignored (not deleted). |
+| `approved_at` | `timestamptz` | yes | `NULL` | Null while waiting for approval (added in `0008_login_approval`, like the columns below) |
+| `approval_token_hash` | `varchar(64)` | yes | `NULL` | Hex SHA-256 of the emailed link's token. Unique. Kept after approval so the link can show "Approved". |
+| `approval_expires_at` | `timestamptz` | yes | `NULL` | 15 minutes after login. A pending login past this can't be approved and is treated as logged out. |
+| `user_agent` | `varchar(500)` | yes | `NULL` | The browser's User-Agent, for the device name in the email |
+| `ip_address` | `varchar(64)` | yes | `NULL` | First `X-Forwarded-For` entry, for the email |
 
-**Written by:** `POST /api/auth/login` (insert), `POST /api/auth/logout` (delete)
-**Read by:** `app.auth.get_current_user`, on every request that needs a login
+| Constraint / index | Definition |
+| --- | --- |
+| `login_sessions_token_hash_key` | `UNIQUE (token_hash)` |
+| `login_sessions_approval_token_hash_key` | `UNIQUE (approval_token_hash)` |
+| `ix_login_sessions_user_id` | `INDEX ON login_sessions (user_id)` |
+
+**Written by:** `POST /api/auth/login` (insert), `POST /api/auth/approvals/{token}` (approve sets `approved_at`; deny deletes), `POST /api/auth/logout` (delete)
+**Read by:** `app.auth.get_current_user`, on every request that needs a login; `GET /api/auth/me`; the approval endpoints; the hourly email cap
 
 ---
 
@@ -268,7 +279,7 @@ Alembic's bookkeeping: a single row with the revision id the database is at.
 
 | Column | Type | Notes |
 | --- | --- | --- |
-| `version_num` | `varchar(32)` | Primary key. The current head is `0007_users`. |
+| `version_num` | `varchar(32)` | Primary key. The current head is `0008_login_approval`. |
 
 Never edit it by hand except to recover from a broken migration. See [Migrations](migrations.md).
 

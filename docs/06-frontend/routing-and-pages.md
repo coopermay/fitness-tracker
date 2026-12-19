@@ -3,7 +3,7 @@
 How URLs map to screens (`App.tsx`), and a detailed reference for every page component in [`frontend/src/pages/`](../../frontend/src/pages/). Pages fetch data with hooks from the [data layer](data-layer.md) and assemble [components](components.md).
 
 - [`main.tsx`](#maintsx) · [`App.tsx`](#apptsx)
-- [Login page](#loginpage) (shown by `AuthGate`, not a route)
+- Login screens: [Login](#loginpage) and [Waiting for approval](#waitingpage) (shown by `AuthGate`, not routes) · [Approve](#approvepage) (`/approve/:token`)
 - Pages: [Insights](#insightspage) · [Today](#todaypage) · [Home](#homepage) · [Muscle group](#musclegrouppage) · [Lift](#liftpage) · [Log set](#logsetpage) · [Edit set](#editsetpage) · [Calendar](#calendarpage) · [Settings](#settingspage) · [Weekly split](#splitpage) · [Theme](#themepage) · [Body stats](#bodypage) · [Not found](#notfoundpage)
 - [`FormPage.module.css`](#formpagemodulecss)
 
@@ -23,14 +23,16 @@ The entry point loaded by `index.html`.
   ```
   Network errors and 5xx responses are retried up to 3 times. 4xx responses (404, 422…) fail immediately, because asking again won't change the answer. That's why an unknown lift shows "Not found" instantly.
 - Gives the `QueryClient` a `QueryCache` and a `MutationCache` whose `onError` is `showLoginIfLoggedOut`: any **401** from any query or mutation sets the `['me']` cache to `null`, which makes `AuthGate` swap the app for the login page. That covers a login that expired or was ended on the server while the app was open.
-- Renders `<StrictMode><QueryClientProvider><BrowserRouter><AuthGate><App/></…>` into `#root`. [`AuthGate`](components.md#authgate) renders `App` only once someone is logged in. `StrictMode` runs extra development-only checks (it renders twice in dev to surface impure code).
+- Renders `<StrictMode><QueryClientProvider><BrowserRouter>` with two top-level routes into `#root`:
+  - `/approve/:token` → [`ApprovePage`](#approvepage), **outside** `AuthGate`, so the emailed link works in any browser without logging in.
+  - `*` → `<AuthGate><App /></AuthGate>`. [`AuthGate`](components.md#authgate) renders `App` only once this device's login is approved. `App`'s own `<Routes>` sit inside this catch-all route and keep their absolute paths. `StrictMode` runs extra development-only checks (it renders twice in dev to surface impure code).
 - Imports `index.css` (global styles and tokens).
 
 ---
 
 ## LoginPage
 
-**File:** [`pages/LoginPage.tsx`](../../frontend/src/pages/LoginPage.tsx) · **Route:** none ([`AuthGate`](components.md#authgate) shows it whenever nobody is logged in, at whatever URL you opened) · **Styles:** `LoginPage.module.css`
+**File:** [`pages/LoginPage.tsx`](../../frontend/src/pages/LoginPage.tsx) · **Route:** none ([`AuthGate`](components.md#authgate) shows it whenever nobody is logged in, at whatever URL you opened) · **Styles:** `AuthPage.module.css` (shared with the waiting and approve pages)
 
 **Data:** `useLogin()`.
 
@@ -38,7 +40,33 @@ The entry point loaded by `index.html`.
 - Both fields may be left blank (that's the owner's login), so there's no "required" check. There's deliberately no hint about it either, because strangers can see this page.
 - Inputs use `autoComplete="username"` / `"current-password"` so password managers can fill them, and the username has `autoCapitalize="none"` and `autoCorrect="off"` so iOS doesn't turn `mom` into `Mom` (usernames ignore case anyway; passwords don't).
 - A wrong login shows the API's message, "Wrong username or password", as an `role="alert"` line above the button.
-- On success, `useLogin` records the user in the `['me']` cache and `AuthGate` renders the app at the URL you were on.
+- On success (202), `useLogin` sets `['me']` to `'pending'` and `AuthGate` shows the [waiting page](#waitingpage).
+
+---
+
+## WaitingPage
+
+**File:** [`pages/WaitingPage.tsx`](../../frontend/src/pages/WaitingPage.tsx) · **Route:** none (`AuthGate` shows it while `useMe()` is `'pending'`) · **Styles:** `AuthPage.module.css`
+
+**Data:** `useLogout()`.
+
+- "Waiting for approval", then "This phone needs to be approved first. An email with a link was just sent to the app's owner. This page continues by itself once they approve it." and a muted "The link works for 15 minutes."
+- `useMe()` refetches every 3 seconds while pending (`refetchInterval`). TanStack Query pauses that while the page is hidden and resumes when it's visible again. Once approved, `/auth/me` returns the user and `AuthGate` opens the app at the URL you were on. If the link expires, it returns 401 and `AuthGate` goes back to the login page.
+- **Cancel** calls `logout.mutate()`, which deletes the pending login on the server.
+
+---
+
+## ApprovePage
+
+**File:** [`pages/ApprovePage.tsx`](../../frontend/src/pages/ApprovePage.tsx) · **Route:** `/approve/:token` (outside `AuthGate`; no tab bar) · **Styles:** `AuthPage.module.css`
+
+**Data:** `useApproval(token)` (blocks), `useDecideApproval(token)`.
+
+- Title "Approve this login?" (or "Login request" once decided), then a `<dl>` card: **Account** (`You (blank username)` for the owner), **Device** (`iPhone, Safari`), **IP address**, **Requested** (local date and time).
+- While `pending`: **Approve** (accent) and **Deny** (outlined, error colour), disabled while the request runs. The response is written into the cache with `setQueryData`, so the page switches to the result without refetching.
+- `approved`: green "Approved. That device is logged in now." · `denied`: "Denied. That device wasn't logged in." · `expired`: "This link has expired. Log in again on that device to get a new one."
+- An unknown or denied link shows "Couldn't load: This link doesn't work. The login may have been denied." (the API's 404 message). A second decision shows the API's 409 message.
+- "Open Lift Tracker" links to `/` (which shows the login page in a browser that isn't logged in).
 
 ---
 

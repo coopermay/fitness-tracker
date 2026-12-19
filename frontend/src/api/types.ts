@@ -302,3 +302,23 @@ export interface LoginBody {
   username: string
   password: string
 }
+
+// POST /auth/login: the device waits until the owner approves it by email.
+export interface LoginPending {
+  username: string
+  status: 'pending'
+}
+
+// Who is logged in on this device: a user, 'pending' (waiting for approval) or null.
+export type Me = User | 'pending' | null
+
+export type ApprovalStatus = 'pending' | 'approved' | 'denied' | 'expired'
+
+// What the emailed approval link's page shows.
+export interface Approval {
+  username: string
+  device: string // e.g. "iPhone, Safari"
+  ip_address: string | null
+  requested_at: string // ISO timestamp
+  status: ApprovalStatus
+}

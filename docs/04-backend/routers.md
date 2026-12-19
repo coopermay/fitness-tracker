@@ -6,7 +6,7 @@ All routers are mounted under `/api` by [`main.py`](core-modules.md#mainpy).
 
 | File | Prefix | OpenAPI tag | Endpoints | Main helpers used |
 | --- | --- | --- | --- | --- |
-| [`auth.py`](#authpy) | `/auth` | auth | POST login, POST logout, GET me | `find_user`, `verify_password`, `start_session`, `end_session` |
+| [`auth.py`](#authpy) | `/auth` | auth | POST login, POST logout, GET me, GET/POST approvals | `find_user`, `verify_password`, `start_session`, `find_login`, `end_session`, `send_approval_email` |
 | [`gyms.py`](#gymspy) | `/gyms` | gyms | GET, POST | `list_items`, `create_or_restore` |
 | [`muscle_groups.py`](#muscle_groupspy) | `/muscle-groups` | muscle groups | GET, POST, PATCH | `list_items`, `create_or_restore`, `get_or_404`, `update_item` |
 | [`lifts.py`](#liftspy) | `/lifts` | lifts | GET, POST, PATCH, GET records | `create_or_restore`, `get_or_404`, `update_item`, `build_lift_records` |
@@ -33,11 +33,15 @@ All routers are mounted under `/api` by [`main.py`](core-modules.md#mainpy).
 
 | Handler | Route | Behaviour |
 | --- | --- | --- |
-| `login(body: LoginBody, session, response)` | `POST /auth/login` | `find_user` (case-insensitive) + `verify_password`; either failing is the same **401** `"Wrong username or password"`. Otherwise `start_session` sets the cookie and returns the `UserRead`. |
-| `logout(session, token: SessionToken)` | `POST /auth/logout` | `end_session` deletes this device's session and clears the cookie. Always **204**, even when not logged in. |
-| `me(user: CurrentUser)` | `GET /auth/me` | The logged-in user, or **401** (this is how the frontend asks "am I logged in?") |
+| `login(body: LoginBody, request, session, response)` | `POST /auth/login` | `find_user` (case-insensitive) + `verify_password`; either failing is the same **401**. Then **429** if `recent_login_count` has reached the hourly cap. Otherwise `start_session` (pending, with `client_ip(request)` and the User-Agent) and `send_approval_email`; if sending raises, the login is deleted and it's **503**. Returns **202** `LoginPending`. |
+| `logout(session, token: SessionToken)` | `POST /auth/logout` | `end_session` deletes this device's session (approved or pending) and clears the cookie. Always **204**. |
+| `me(session, token)` | `GET /auth/me` | `find_login`: **401** if none or the approval link expired, **403** `"Waiting for approval"` if pending, else the user. The frontend polls it while waiting. |
+| `get_approval(approval_token, session)` | `GET /auth/approvals/{token}` | `find_approval` (by the token's hash; **404** if unknown), then `approval_read`: username, `describe_device`, IP, `created_at`, status `pending`/`approved`/`expired` |
+| `decide_approval(approval_token, body: ApprovalDecision, session)` | `POST /auth/approvals/{token}` | **409** unless pending. `approve: true` sets `approved_at`; `false` deletes the login and returns status `denied`. |
 
-These are the only endpoints besides `/health` that work without a login.
+`client_ip(request)` takes the first `X-Forwarded-For` entry, else the direct peer. It's only shown in the email.
+
+These are the only endpoints besides `/health` that work without a login. The two approval endpoints use the link's token as the proof instead.
 
 ---
 

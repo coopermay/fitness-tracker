@@ -115,3 +115,13 @@ The editor checked a file between two edits (e.g. before an import was added). T
 
 ### A screen briefly flashes "Not found" after archiving or deleting
 That's a sign a mutation is awaiting a refetch that removes the item before navigation. Metadata updates deliberately don't await invalidation, and `EditSetPage` renders nothing while a delete is pending or succeeded. Follow the same patterns for new flows. See [Data layer → Awaited vs not awaited](../06-frontend/data-layer.md#awaited-vs-not-awaited).
+
+### No approval email arrives
+- Look at `docker compose logs backend` (or the uvicorn output in development). If it says **"Approval email NOT sent (GMAIL_APP_PASSWORD isn't set)"**, the `.env` settings are missing or the backend wasn't restarted after adding them (`docker compose up -d backend`). The link is printed right there, so you can approve from it anyway.
+- A **503 "Couldn't send the approval email"** on the login page means Gmail refused: check `GMAIL_ADDRESS` and that the App Password is still valid (it stops working if you change your Google password).
+- A **429 "Too many logins right now"** means 5 approval emails went out in the last hour. Wait, then try again.
+- Check spam. The email comes from your own address, to your own address.
+
+### "Waiting for approval" never goes away
+The link works for 15 minutes. After that the waiting page goes back to the login page by itself; log in again for a new email. The page only checks while it's on screen, so after approving, switch back to the app.
+

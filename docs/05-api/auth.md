@@ -1,8 +1,8 @@
 # Logins
 
-Logging in and out. Every other endpoint (except [`/api/health`](settings-and-health.md#health-check)) needs a login and only ever reads or writes the logged-in user's data.
+Logging in, approving new devices by email, and logging out. Every other endpoint (except [`/api/health`](settings-and-health.md#health-check)) needs an **approved** login and only ever reads or writes the logged-in user's data.
 
-**Code:** [`routers/auth.py`](../../backend/app/routers/auth.py), [`app/auth.py`](../../backend/app/auth.py) (see [Core modules → auth.py](../04-backend/core-modules.md#authpy))
+**Code:** [`routers/auth.py`](../../backend/app/routers/auth.py), [`app/auth.py`](../../backend/app/auth.py), [`app/approvals.py`](../../backend/app/approvals.py) (see [Core modules → auth.py](../04-backend/core-modules.md#authpy) and [approvals.py](../04-backend/core-modules.md#approvalspy))
 
 ---
 
@@ -10,22 +10,33 @@ Logging in and out. Every other endpoint (except [`/api/health`](settings-and-he
 
 ```mermaid
 sequenceDiagram
-    participant B as Browser
+    participant P as New phone
     participant A as API
-    participant D as Database
-    B->>A: POST /api/auth/login with username and password
-    A->>D: find user, check scrypt hash
-    A->>D: insert login_sessions row with SHA-256 of a new random token
-    A-->>B: 200 and Set-Cookie lift_session=token
-    B->>A: GET /api/today with the cookie
-    A->>D: find unexpired session by token hash
-    A-->>B: 200, only this user's data
+    participant E as Owner's email
+    participant O as Owner's browser
+    P->>A: POST /api/auth/login with username and password
+    A->>A: check scrypt hash, store a pending session
+    A->>E: email with device, IP and approval link
+    A-->>P: 202 pending and Set-Cookie lift_session
+    loop every 3 seconds
+        P->>A: GET /api/auth/me
+        A-->>P: 403 Waiting for approval
+    end
+    E->>O: owner opens the link
+    O->>A: GET /api/auth/approvals/token
+    O->>A: POST /api/auth/approvals/token with approve true
+    P->>A: GET /api/auth/me
+    A-->>P: 200 and the user, the app opens
 ```
 
 - **Who can log in:** the owner (blank username, blank password, created by migration `0007_users`) and anyone added with [`scripts/create_user.py`](../07-operations/docker-and-deployment.md#adding-a-login). There's no sign-up endpoint.
+- **Every new device needs the owner's approval**, including the owner's own. The password only decides *which* account; the approval is what lets a device in. That's why blank and simple passwords are acceptable even on the public internet.
+- **The approval link** is a separate random token. It works for **15 minutes** and **once**, and needs no login: whoever has the link can decide, so it only goes to the owner's inbox. Its address comes from the `APP_URL` setting, never from the request.
+- **At most 5 approval emails per hour** (correct logins, all users together). More get **429**, so bots that find the login page can't flood the inbox. Wrong passwords send nothing.
 - **The cookie** is `HttpOnly` (page scripts can't read it), `Secure` (HTTPS only, plus `http://localhost` in development) and `SameSite=Lax` (other sites can't make logged-in POST, PATCH or DELETE requests). It lasts **365 days**.
-- **The database stores only a hash** of each token, so a backup can't be used to log in. Passwords are stored as scrypt hashes with a random salt.
+- **The database stores only hashes** of the session and approval tokens, so a backup can't be used to log in. Passwords are stored as scrypt hashes with a random salt.
 - **Separate data:** every table has a `user_id`. Another user's id gives **404**, exactly like an id that doesn't exist.
+- **Without email settings** (local development, or before the Gmail App Password is set up) the email is printed to the server log, so the link can be copied from there. See [Backend configuration](../04-backend/configuration.md#environment-variables).
 
 ---
 
@@ -43,33 +54,92 @@ sequenceDiagram
 {"username": "mom", "password": "mom"}
 ```
 
-**Response 200** sets the `lift_session` cookie and returns the user:
+**Response 202** sets the `lift_session` cookie (for a login that isn't usable yet) and emails the owner:
 ```json
-{"id": 2, "username": "mom"}
+{"username": "mom", "status": "pending"}
 ```
 
-**Errors:** **401** `{"detail": "Wrong username or password"}`, the same for an unknown user and a wrong password.
+The email:
+```text
+Subject: Lift Tracker: approve a login for mom?
 
-Logging in on another device creates another session; both stay logged in.
+Someone logged in to Lift Tracker as mom.
 
----
+Device: iPhone, Safari
+IP address: 203.0.113.7
 
-## Log out
-`POST /api/auth/logout`
+Open this link within 15 minutes to approve or deny it:
+https://homelab.taild92ca0.ts.net/approve/PN_P12JR9VH-oVW1zAnED3FRUCeIUw8VvkDwT4ABdMM
 
-Deletes this device's session and clears the cookie. Other devices stay logged in. **204** with an empty body, also when you weren't logged in.
+If you don't know who this is, tap Deny, or ignore this email and the link expires.
+```
+
+The device name is a rough reading of the browser's User-Agent; the IP address is the first `X-Forwarded-For` entry (set by Tailscale and nginx). Both are only for the owner's information and can be faked.
+
+**Errors:**
+
+| Status | When |
+| --- | --- |
+| 401 `"Wrong username or password"` | Unknown user or wrong password (the same message for both). No email. |
+| 429 `"Too many logins right now. Try again in an hour."` | 5 approval emails were already sent in the last hour |
+| 503 `"Couldn't send the approval email. Try again later."` | Gmail refused or couldn't be reached. The pending login is deleted. |
 
 ---
 
 ## Who is logged in
 `GET /api/auth/me`
 
-**Response 200:**
+**Response 200**, once this device's login is approved:
 ```json
 {"id": 1, "username": ""}
 ```
 
-**401** `{"detail": "Not logged in"}` when there's no cookie, the token is unknown, or the session has expired. Every other data endpoint answers the same 401 in those cases.
+| Status | When |
+| --- | --- |
+| 403 `"Waiting for approval"` | This device logged in and the link hasn't been used yet |
+| 401 `"Not logged in"` | No cookie, an unknown token, a session older than a year, a denied login, or a link that expired before anyone approved it |
+
+Every other data endpoint answers 401 for a login that's still waiting.
+
+---
+
+## See a login request
+`GET /api/auth/approvals/{token}`
+
+`token` is the last part of the emailed link. No login needed.
+
+**Response 200:**
+```json
+{
+  "username": "",
+  "device": "Mac, Chrome",
+  "ip_address": "127.0.0.1",
+  "requested_at": "2026-12-19T20:54:25.123456Z",
+  "status": "pending"
+}
+```
+
+`status` is `pending`, `approved` or `expired`. **404** if the link is unknown, including after the login was denied (the login no longer exists).
+
+---
+
+## Approve or deny
+`POST /api/auth/approvals/{token}`
+
+**Body:** `{"approve": true}` or `{"approve": false}`. No login needed.
+
+**Response 200:** the same shape as above, with `status` `approved` (that device can now use the app) or `denied` (its login is deleted; it's back to the login page).
+
+**409** `"This login is already approved."` or `"… already expired."` if the link was used or has expired. **404** for an unknown link.
+
+Approving doesn't log in the browser that approved; it only lets the waiting device in.
+
+---
+
+## Log out
+`POST /api/auth/logout`
+
+Deletes this device's login and clears the cookie. Also cancels a login that's waiting for approval. Other devices stay logged in. **204** with an empty body, also when you weren't logged in.
 
 ---
 
@@ -78,6 +148,9 @@ Deletes this device's session and clears the cookie. Other devices stay logged i
 ```bash
 curl -c jar -H 'content-type: application/json' \
   -d '{"username":"","password":""}' localhost:8000/api/auth/login
+# copy the token from the "Approval email NOT sent" lines in the uvicorn output, then:
+curl -H 'content-type: application/json' -d '{"approve":true}' \
+  localhost:8000/api/auth/approvals/<token>
 curl -b jar localhost:8000/api/settings
 ```
 

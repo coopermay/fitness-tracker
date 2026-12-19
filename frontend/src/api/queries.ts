@@ -32,12 +32,16 @@ import type {
   StandardGuide,
   User,
   LoginBody,
+  LoginPending,
+  Me,
+  Approval,
 } from './types'
 
 // Query keys identify cached data. Keeping them in one place avoids typos.
 // Invalidating ['lifts'] also invalidates every ['lifts', ...] key under it.
 export const queryKeys = {
   me: ['me'] as const,
+  approval: (token: string) => ['approval', token] as const,
   muscleGroups: ['muscle-groups'] as const,
   lifts: ['lifts'] as const,
   liftsForMuscleGroup: (muscleGroupId: number) => ['lifts', { muscleGroupId }] as const,
@@ -56,30 +60,36 @@ export const queryKeys = {
 
 // --- Logins -----------------------------------------------------------------
 
-// Who is logged in, or null if nobody. A 401 is an answer here, not an error,
-// so the queryFn turns it into null (AuthGate then shows the login page).
+// Who is logged in: the user, 'pending' while waiting for the owner's approval
+// (403), or null if nobody (401). Those are answers here, not errors, so the
+// queryFn turns them into values; AuthGate picks the page from them.
 export function useMe() {
   return useQuery({
     queryKey: queryKeys.me,
-    queryFn: async () => {
+    queryFn: async (): Promise<Me> => {
       try {
         return await apiGet<User>('/auth/me')
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {
           return null
         }
+        if (error instanceof ApiError && error.status === 403) {
+          return 'pending'
+        }
         throw error
       }
     },
     staleTime: Infinity,
+    // While waiting, ask again every 3 seconds so the app opens soon after approval.
+    refetchInterval: (query) => (query.state.data === 'pending' ? 3000 : false),
   })
 }
 
 export function useLogin() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (body: LoginBody) => apiPost<User>('/auth/login', body),
-    onSuccess: (user) => switchUser(queryClient, user),
+    mutationFn: (body: LoginBody) => apiPost<LoginPending>('/auth/login', body),
+    onSuccess: () => switchUser(queryClient, 'pending'),
   })
 }
 
@@ -93,9 +103,26 @@ export function useLogout() {
 
 // Forget everything cached for the previous user, so the next person on this
 // phone never sees it, then record who is logged in now.
-function switchUser(queryClient: QueryClient, user: User | null) {
-  queryClient.setQueryData(queryKeys.me, user)
+function switchUser(queryClient: QueryClient, me: Me) {
+  queryClient.setQueryData(queryKeys.me, me)
   queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== queryKeys.me[0] })
+}
+
+// The emailed approval link. Works without being logged in.
+export function useApproval(token: string) {
+  return useQuery({
+    queryKey: queryKeys.approval(token),
+    queryFn: () => apiGet<Approval>(`/auth/approvals/${encodeURIComponent(token)}`),
+  })
+}
+
+export function useDecideApproval(token: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (approve: boolean) =>
+      apiPost<Approval>(`/auth/approvals/${encodeURIComponent(token)}`, { approve }),
+    onSuccess: (approval) => queryClient.setQueryData(queryKeys.approval(token), approval),
+  })
 }
 
 // --- Queries -----------------------------------------------------------------

@@ -96,7 +96,11 @@ class User(SQLModel, table=True):
 
 
 class LoginSession(SQLModel, table=True):
-    """One logged-in device. The cookie holds a random token; only its hash is stored."""
+    """One device that logged in. The cookie holds a random token; only its hash is stored.
+
+    A new login is pending until the owner approves it from the emailed link
+    (app/approvals.py); only approved sessions can use the app.
+    """
 
     __tablename__ = "login_sessions"
 
@@ -105,6 +109,14 @@ class LoginSession(SQLModel, table=True):
     token_hash: str = Field(max_length=64, unique=True)
     created_at: datetime | None = created_at_field()
     expires_at: datetime = Field(sa_type=DateTime(timezone=True))
+    # Null while waiting for approval.
+    approved_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    # The emailed link's token (hashed) and when the link stops working.
+    approval_token_hash: str | None = Field(default=None, max_length=64, unique=True)
+    approval_expires_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    # Shown in the approval email so the owner knows what they're approving.
+    user_agent: str | None = Field(default=None, max_length=500)
+    ip_address: str | None = Field(default=None, max_length=64)
 
 
 def user_id_field() -> int:

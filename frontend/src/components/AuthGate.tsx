@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useMe } from '../api/queries'
 import { LoginPage } from '../pages/LoginPage'
+import { WaitingPage } from '../pages/WaitingPage'
 import { QueryStatus } from './QueryStatus'
 
 // Wraps the whole app (see main.tsx). `children` is whatever is written between
@@ -17,6 +18,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
   if (me.data === null) {
     return <LoginPage />
+  }
+  if (me.data === 'pending') {
+    return <WaitingPage />
   }
   return children
 }

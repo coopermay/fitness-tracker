@@ -110,8 +110,12 @@ The rest is Alembic's generated template (commented-out options for timezones, f
 | --- | --- | --- | --- |
 | `DATABASE_URL` | `app/db.py` (and so the app, Alembic and the seed) | `postgresql+psycopg://lifts:lifts@localhost:5432/lifts` | Must use the `postgresql+psycopg://` scheme (psycopg 3) |
 | `TEST_DATABASE_URL` | `tests/conftest.py` | `postgresql+psycopg://lifts:lifts@localhost:5432/lifts_test` | The database is created if missing; its tables are rebuilt each run |
+| `APP_URL` | `app/approvals.py` | `http://localhost:5173` (Docker: `http://localhost:8080`) | The app's address, used for the link in approval emails. Set it to the public HTTPS address in production. Never taken from the request, so a forged `Host` header can't redirect the link. |
+| `GMAIL_ADDRESS` | `app/approvals.py` | — | The Gmail account that sends approval emails |
+| `GMAIL_APP_PASSWORD` | `app/approvals.py` | — | A Google App Password for that account (not the normal password). **Without it, approval emails are printed to the server log instead of sent**, link included. |
+| `APPROVAL_EMAIL_TO` | `app/approvals.py` | `GMAIL_ADDRESS` | Who receives approval emails |
 
-There's no `.env` file loading. Variables come from your shell or from `docker-compose.yml`. (`.env` is listed in the root `.gitignore` in case one is added later.)
+The app doesn't read `.env` files itself. Variables come from your shell or from `docker-compose.yml`, which fills the four email-related ones from a `.env` file next to it (Compose reads that file automatically; it's git-ignored, so the App Password stays out of the repository).
 
 ### A stray `VIRTUAL_ENV` warning
 If you see:

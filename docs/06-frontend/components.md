@@ -5,7 +5,7 @@ Every reusable component in [`frontend/src/components/`](../../frontend/src/comp
 | Component | Purpose | Used by |
 | --- | --- | --- |
 | [AddByName](#addbyname) | Button that becomes a one-field "add by name" form | MuscleGroupPage, SettingsPage |
-| [AuthGate](#authgate) | Shows the login page until someone is logged in | main.tsx |
+| [AuthGate](#authgate) | Login page, then "Waiting for approval", until this device is logged in | main.tsx |
 | [BackLink](#backlink) | "‹ Previous page" pill; also sets the swipe-back target | MuscleGroupPage, LiftPage, SplitPage, ThemePage |
 | [BodyFigure](#bodyfigure) | SVG person with one body part highlighted | HomePage |
 | [DayDetails](#daydetails) | Calendar day panel above the tab bar | CalendarPage |
@@ -59,6 +59,7 @@ Wraps the app in [`main.tsx`](routing-and-pages.md#maintsx). It calls `useMe()` 
 | pending (the first `GET /auth/me`) | nothing (it's quick; "Loading…" would only flash) |
 | error (network down, 5xx) | `QueryStatus` "Couldn't load: …" |
 | `data === null` (401: nobody logged in) | [`LoginPage`](routing-and-pages.md#loginpage) |
+| `data === 'pending'` (403: waiting for approval) | [`WaitingPage`](routing-and-pages.md#waitingpage) |
 | a `User` | `children` |
 
 Because `App` isn't rendered until then, none of its queries run (and fail with 401) before login. When the login ends while the app is open, the global 401 handler sets `['me']` to `null` and this swaps back to the login page.
