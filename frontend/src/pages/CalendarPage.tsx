@@ -137,8 +137,10 @@ function StreakStats({ days, today, first }: { days: CalendarDay[]; today: strin
   )
   if (trainingWeekdays.size === 0) {
     return (
-      <p className={styles.streakHint}>
-        Set up your <Link to="/settings/split">weekly split</Link> to track a streak.
+      <p className={styles.streak}>
+        <span className={styles.streakHint}>
+          Set up your <Link to="/settings/split">weekly split</Link> to track a streak.
+        </span>
       </p>
     )
   }
@@ -146,17 +148,11 @@ function StreakStats({ days, today, first }: { days: CalendarDay[]; today: strin
   const trained = new Set(days.map((day) => day.date))
   const { current, best } = splitStreak(trained, trainingWeekdays, today, first)
   return (
-    // In each pair the number (dd) is shown above its label (dt) with CSS;
-    // a <dl> needs the dt first in the markup.
-    <dl className={styles.streak}>
-      <div>
-        <dt>{current === 1 ? 'planned day in a row' : 'planned days in a row'}</dt>
-        <dd>{current}</dd>
-      </div>
-      <div>
-        <dt>best</dt>
-        <dd>{best}</dd>
-      </div>
-    </dl>
+    <p className={styles.streak}>
+      <span>
+        <strong className={styles.streakNumber}>{current}</strong> day streak
+      </span>
+      <span className={styles.streakBest}>Best {best}</span>
+    </p>
   )
 }

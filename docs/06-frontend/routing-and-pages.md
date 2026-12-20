@@ -318,7 +318,7 @@ A GitHub-style activity heatmap turned vertical: one row per week (Sunday to Sat
 | `weeks` | `buildWeeks(todayIsoDate(), earliest)` (see [utilities](utilities.md#calendarts)) |
 
 **Rendering:**
-1. Heading "Calendar", then `StreakStats` (in the same file): two accent numbers with labels underneath, "**6** planned days in a row" and "**12** best", from [`splitStreak`](utilities.md#splitstreaktraineddates-trainingweekdays-todayiso-firstiso--streak). Training weekdays are the split's days with at least one non-archived muscle group. With no split it shows "Set up your weekly split to track a streak." linking to `/settings/split`. (The old "156 sets and 152 PRs over 64 days" line was removed at the user's request.)
+1. Heading "Calendar", then `StreakStats` (in the same file): one banner card (as wide as the grid), "**6** day streak" on the left with the number in the accent colour and "Best 12" muted on the right, from [`splitStreak`](utilities.md#splitstreaktraineddates-trainingweekdays-todayiso-firstiso--streak). Training weekdays are the split's days with at least one non-archived muscle group. With no split it shows "Set up your weekly split to track a streak." linking to `/settings/split`. (The old "156 sets and 152 PRs over 64 days" line was removed at the user's request.)
 2. A CSS grid with 8 columns: month label + Sun…Sat.
    - A header row: an empty corner, then the letters `S M T W T F S`.
    - Per week, a `<Fragment key={week.days[0]}>` with the month label cell and 7 cells. Days after today are empty `<span>`s. Other days are a `DaySquare` button.

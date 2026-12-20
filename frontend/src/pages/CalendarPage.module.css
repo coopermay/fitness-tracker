@@ -3,40 +3,41 @@
   font-size: 1.5rem;
 }
 
-/* Streak: two numbers, each with its label underneath */
+/* Streak: one banner, the run on the left and the best on the right */
 .streak {
   display: flex;
-  gap: 28px;
-  margin: 6px 0 16px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  max-width: 420px; /* lines up with the grid on wide screens */
+  box-sizing: border-box;
+  margin: 8px 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 
-.streak div {
-  display: flex;
-  flex-direction: column-reverse;
-}
-
-.streak dt {
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
-.streak dd {
-  margin: 0;
+.streakNumber {
   color: var(--accent);
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
+  font-size: 1.15rem;
 }
 
-/* Same height as the streak, so the grid doesn't jump when it loads */
-.streakPlaceholder {
-  height: 66px;
+.streakBest {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
 }
 
 .streakHint {
-  margin: 6px 0 16px;
   color: var(--text-muted);
+}
+
+/* Same size as the banner, so the grid doesn't jump when it loads */
+.streakPlaceholder {
+  height: 48px;
+  margin: 8px 0 16px;
 }
 
 /* Month label column, then 7 equal day columns. Squares stretch to fill the
