@@ -2,9 +2,6 @@
 
 import { addDays, parseIsoDate, startOfWeek, toIsoDate } from './dates'
 
-// Show at least this many weeks, so a short history doesn't look empty.
-const MIN_WEEKS = 12
-
 export interface CalendarWeek {
   // Seven "YYYY-MM-DD" dates, Sunday to Saturday; null for days after today.
   days: (string | null)[]
@@ -12,12 +9,15 @@ export interface CalendarWeek {
   monthLabel: string | null
 }
 
+// From the week of the 1st of the month of your first set (or this month, if
+// you haven't logged anything yet) down to this week.
 export function buildWeeks(todayIso: string, earliestIso: string | null): CalendarWeek[] {
   const today = parseIsoDate(todayIso)
   const thisWeek = startOfWeek(today)
-  const earliestWeek = earliestIso ? startOfWeek(parseIsoDate(earliestIso)) : thisWeek
-  const weeksOfHistory = Math.round((thisWeek.getTime() - earliestWeek.getTime()) / (7 * 86_400_000)) + 1
-  const weekCount = Math.max(weeksOfHistory, MIN_WEEKS)
+  const first = parseIsoDate(earliestIso ?? todayIso)
+  const firstWeek = startOfWeek(new Date(first.getFullYear(), first.getMonth(), 1))
+  // Rounded, because a daylight-saving change makes one week an hour short or long.
+  const weekCount = Math.round((thisWeek.getTime() - firstWeek.getTime()) / (7 * 86_400_000)) + 1
 
   const weeks: CalendarWeek[] = []
   let previousMonth: number | null = null

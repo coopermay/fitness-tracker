@@ -63,8 +63,8 @@ JavaScript's `getDay()` counts from **Sunday = 0**, so `startOfWeek` just goes b
 | `monthLabel` | `string \| null` | e.g. `"Sep"` on the first row (reading down) where that month appears, else `null` |
 
 ### `buildWeeks(todayIso, earliestIso) → CalendarWeek[]`
-1. `thisWeek = startOfWeek(today)`, `earliestWeek = startOfWeek(earliest)` (or this week if there's no data).
-2. `weekCount = max(weeks between them + 1, MIN_WEEKS)` with `MIN_WEEKS = 12`. The week count is computed with `Math.round(ms / (7 days))`, so DST shifts don't produce off-by-one counts.
+1. `thisWeek = startOfWeek(today)`, `firstWeek = startOfWeek(1st of the month of earliest)`, or of this month if there's no data yet. So the calendar starts at the month of your first set, and a new user sees just this month instead of weeks of empty squares.
+2. `weekCount = weeks between them + 1`, computed with `Math.round(ms / (7 days))`, so DST shifts don't produce off-by-one counts. (Checked: no sets on Dec 20, 2026 gives 4 rows from Nov 29; a first set on Aug 21 gives rows from Jul 26, the week of Aug 1.)
 3. For `i = 0 … weekCount - 1`, the week starting `thisWeek - 7i` days (**newest first**). Each day is its ISO string, or `null` if after today.
 4. **Month label:** the month of the row's **latest visible day**, shown only when it differs from the row above. The top row is labelled with the current month, and each month's label sits at its newest week.
 
