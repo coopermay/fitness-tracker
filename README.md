@@ -123,3 +123,7 @@ All JSON under `/api`. See `http://localhost:8000/docs` for the full, interactiv
 - `GET /calendar`: every day with sets, newest first, with each set marked as a PR or not
 
 Creating a muscle group, lift, machine or gym with a name that already exists (ignoring case and surrounding spaces) returns the existing one instead of a duplicate, and restores it if it was archived. Nothing except sets is ever deleted: it's archived instead, which hides it from lists while keeping its history.
+
+## Credits
+
+The body figures on the Home screen are adapted from [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter) by Hicham Elabbassi, under the MIT License (see `frontend/src/bodyArt/LICENSE`).

@@ -189,5 +189,5 @@ Changing an item's display name. Renaming onto a name another item already uses 
 | **Tab page** | `/insights`, `/today`, `/`, `/calendar`, `/settings`. Swiping left/right here changes tab. On other pages with a back link, swiping right goes back instead. |
 | **Machine card** | One card per machine on a lift page: records per unit, a progress chart, and an expandable history. |
 | **Flash message** | A one-off banner on the lift page after saving ("New best at 185 lbs!", "Logged 185 lbs × 4", "Set updated", "Set deleted"), passed via router state. |
-| **Body figure** | The small SVG person on each Home tile, with the muscle group's body part highlighted. Back, triceps and glutes show the figure from behind. |
+| **Body figure** | The anatomical figure on each Home row, male or female from the user's Body stats, zoomed onto the muscle group, which is lit in the accent colour. Back, triceps, glutes, hamstrings and calves show the figure from behind. |
 | **Combobox** | The machine picker in the set form: type to filter, tap to pick, or "Add “name”" to create. |

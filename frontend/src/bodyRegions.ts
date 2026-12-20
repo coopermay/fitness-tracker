@@ -10,6 +10,7 @@ export type BodyRegion =
   | 'forearms'
   | 'abs'
   | 'glutes'
+  | 'hamstrings'
   | 'calves'
   | 'legs'
 
@@ -21,10 +22,11 @@ const KEYWORDS: [BodyRegion, string[]][] = [
   ['biceps', ['bicep']],
   ['triceps', ['tricep']],
   ['forearms', ['forearm', 'grip', 'wrist']],
-  ['abs', ['abs', 'abdom', 'core', 'oblique']],
+  ['abs', ['abs', 'abdom', 'core', 'oblique', 'belly', 'stomach']],
   ['glutes', ['glute', 'butt', 'hip']],
+  ['hamstrings', ['hamstring']],
   ['calves', ['calf', 'calves']],
-  ['legs', ['leg', 'quad', 'hamstring', 'thigh']],
+  ['legs', ['leg', 'quad', 'thigh']],
 ]
 
 // "Chest" -> 'chest', "Lats" -> 'back', "Cardio" -> null (no highlight)

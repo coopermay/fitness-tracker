@@ -146,7 +146,7 @@ A log of the significant choices made while building Lift Tracker: what was deci
 **Why:** It feels more like a native app.
 **Consequences:** On desktop there's no visual scroll cue. iOS may still flash its own thin indicator on the main page.
 
-## 29. Home tiles keep their height
+## 29. Home tiles keep their height (superseded by 44)
 **Decision:** The TODAY label is a small corner label beside the figure's head. Tiles keep `12px` padding and a `132px` minimum height.
 **Why:** All eight muscle group tiles should fit on one phone screen (the user asked for this when extra padding made the tiles taller).
 **Consequences:** Don't add vertical padding to tiles for new labels; find room in the corners instead.
@@ -220,6 +220,11 @@ A log of the significant choices made while building Lift Tracker: what was deci
 **Decision:** Text in the app doesn't join pieces with "·" or "•". It uses words ("175 lbs × 8 on Oct 2", "156 sets and 152 PRs over 64 days", "up from 175 lbs"), commas ("4 sets, 4 PRs"), spacing (a muted date 10px after a record), or layout: two lines instead of one (Insights rows), one set per line (Today), the machine once above its sets (calendar day), a small table (grading guide), a small label above a title (log and edit set).
 **Why:** The owner found the dots everywhere looked machine-made, and long dot-joined lines wrapped badly on a phone.
 **Consequences:** Short notes that must stay whole ("up from 155 lbs") are `nowrap`, with the space before them outside the `nowrap` part so the line can still break there. The wiki's own page headers still use "·"; that's documentation, not the app.
+
+## 44. Home rows with anatomical figures
+**Decision:** Home lists muscle groups as full-width rows, 100px tall, with the name on the left and an anatomical figure on the right half, zoomed onto that group's muscles, which are lit in the accent colour. Every row uses the same zoom, centred on its main muscle; Legs zooms out further to show the whole leg. The figure is male or female from the user's own Body stats (male when unset), seen from behind for back, triceps, glutes, hamstrings and calves. The drawings are adapted from react-native-body-highlighter by Hicham Elabbassi (MIT), kept in `frontend/src/bodyArt/` with their license; only the drawings were taken.
+**Why:** The owner found the old block figure stick-like, and eight full figures in a grid repetitive. Rows that each show a different, zoomed part of the body read at a glance. Taller rows were the owner's choice, so the figure takes about half the row; zoom was tuned so back and legs stay recognisable. Ready-made anatomy beat drawing new figures, and copying the drawings in beat adding a library: no dependency, and colours and zooming stay the app's own. Legs stays one group (the owner decided against splitting quads, hamstrings and calves, since lifts like squats and leg press work all of them).
+**Consequences:** Home scrolls a little once there are more than about six groups, replacing decision 29's one-screen rule. The app's download grows by about 45 KB compressed. Each part's bounding box is stored with the drawing, so the zoom is computed without measuring the page. Names recognised for figures now include hamstrings and belly/stomach (abs); any group with glute, butt or hip gets the glutes.
 
 ---
 

@@ -7,7 +7,7 @@ Every reusable component in [`frontend/src/components/`](../../frontend/src/comp
 | [AddByName](#addbyname) | Button that becomes a one-field "add by name" form | MuscleGroupPage, SettingsPage |
 | [AuthGate](#authgate) | Login page, then "Waiting for approval", until this device is logged in | main.tsx |
 | [BackLink](#backlink) | "‹ Previous page" pill; also sets the swipe-back target | MuscleGroupPage, LiftPage, SplitPage, ThemePage |
-| [BodyFigure](#bodyfigure) | SVG person with one body part highlighted | HomePage |
+| [BodyFigure](#bodyfigure) | Anatomical figure zoomed onto a muscle group, lit in the accent | HomePage |
 | [DayDetails](#daydetails) | Calendar day panel above the tab bar | CalendarPage |
 | [EditItem](#edititem) | "Edit" → rename / archive / unarchive panel | MuscleGroupPage, LiftPage, MachineCard |
 | [HistoryList](#historylist) | Every set on a machine, each linking to edit | MachineCard |
@@ -83,34 +83,35 @@ Renders a React Router `Link`: an inline SVG chevron (`M15 5l-7 7 7 7`) followed
 
 ## BodyFigure
 
-**File:** [`components/BodyFigure.tsx`](../../frontend/src/components/BodyFigure.tsx)
+**File:** [`components/BodyFigure.tsx`](../../frontend/src/components/BodyFigure.tsx) · **Drawings:** [`bodyArt/figures.ts`](../../frontend/src/bodyArt/figures.ts)
 
 | Prop | Type | Meaning |
 | --- | --- | --- |
-| `region` | `BodyRegion \| null` | The part to highlight (from [`regionForMuscleGroup`](utilities.md#bodyregionsts)); `null` highlights nothing |
+| `region` | `BodyRegion \| null` | The muscles to light up (from [`regionForMuscleGroup`](utilities.md#bodyregionsts)); `null` lights nothing |
+| `sex` | `Sex \| null` | Which body to draw, from the user's Settings → Body stats; `null` draws the male one |
 
-A simple person built from separate SVG shapes (circles, rounded rects, ellipses, one path), so any part can be coloured independently.
+An anatomical figure, zoomed onto one muscle group, which is drawn in `--accent` while the rest of the body is `--figure` grey (hair a little fainter). The drawings are male and female, front and back, with every muscle a separate set of paths (`bodyArt/figures.ts`, adapted from react-native-body-highlighter, MIT; see [Design decisions → 44](../01-overview/design-decisions.md#44-home-rows-with-anatomical-figures)).
 
-- **viewBox:** `15 2 70 152`, cropped tightly around the figure. CSS sets the height to 96px and the width follows.
-- **Front view** (default): chest (two rounded rects), abs (a 2 × 3 grid), shoulders, upper arms (biceps), forearms, hips, thighs, calves.
-- **Rear view** when `region` is `back`, `triceps` or `glutes`: the chest and abs are replaced by a V-shaped upper back (traps + lats) and a lower-back block. The rest of the outline is identical.
-- `part(...regions)` returns `styles.active` (accent fill) if `region` is one of `regions`, else `styles.part` (`--figure` grey).
+**What each region shows** (`LOOKS`):
 
-| Region | Shapes highlighted |
-| --- | --- |
-| `chest` | both chest blocks |
-| `back` | the V-shaped upper back (rear view) |
-| `shoulders` | both shoulder ellipses |
-| `biceps` / `triceps` | both upper arms (rear view for triceps) |
-| `forearms` | both forearms |
-| `abs` | the six ab blocks |
-| `glutes` | the hips block (rear view) |
-| `legs` | thighs and calves |
-| `calves` | calves only |
+| Region | View | Lit | Zoom centred on |
+| --- | --- | --- | --- |
+| `chest` | front | chest | chest |
+| `back` | back | trapezius, upper back, lower back | upper back |
+| `shoulders` | front | deltoids | deltoids |
+| `biceps` | front | biceps | biceps |
+| `triceps` | back | triceps | triceps |
+| `forearms` | front | forearms | forearms |
+| `abs` | front | abs, obliques | abs |
+| `glutes` | back | glutes | glutes |
+| `hamstrings` | back | hamstrings | hamstrings |
+| `calves` | back | calves | calves |
+| `legs` | front | quads, inner thighs, shins, calves | quads and calves, **zoomed out** (`height: 600`) so the whole leg shows |
+| `null` | front | nothing | chest and abs (the torso) |
 
-The head, neck, hands and feet are never highlighted. The SVG is `aria-hidden` because the tile's text names the muscle group.
+**The zoom.** Each part in the data carries its bounding box, so no measuring happens on screen. The component unions the boxes of the `focus` parts and centres a window on them that's `ZOOM_HEIGHT` (400 of the body's 1448 units) tall, the same for every row so they look like a set. The `viewBox` is four times wider than tall, with `preserveAspectRatio="xMidYMid slice"`: the height fits the box the CSS gives the SVG exactly, and the extra width is cut off evenly on both sides of the muscle. So the figure fills its box at any row width without knowing it.
 
----
+The SVG is `aria-hidden` because the row's text names the muscle group.
 
 ## DayDetails
 

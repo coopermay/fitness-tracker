@@ -1,76 +1,87 @@
+import type { Sex } from '../api/types'
+import { FIGURES, type FigurePart } from '../bodyArt/figures'
 import type { BodyRegion } from '../bodyRegions'
 import styles from './BodyFigure.module.css'
 
 interface BodyFigureProps {
-  region: BodyRegion | null // the part to highlight; null highlights nothing
+  region: BodyRegion | null // the muscles to light up; null lights nothing
+  sex: Sex | null // which body to draw; null draws the male one
 }
 
-// A simple body made of separate shapes, so any one part can be highlighted.
-// Back, triceps and glutes are on the rear of the body, so those show the
-// figure from behind (the torso shapes change; the outline stays the same).
-//
-// SVG inside JSX works like HTML: shapes are elements, and attributes use
-// React's spelling (className instead of class). Coordinates are in a
-// box from x=15–85, y=2–154 (the viewBox) that scales to whatever size the CSS gives it.
-export function BodyFigure({ region }: BodyFigureProps) {
-  const rearView = region === 'back' || region === 'triceps' || region === 'glutes'
+interface Look {
+  view: 'front' | 'back'
+  lit: string[] // parts drawn in the accent colour
+  focus: string[] // parts the zoom is centred on
+  height?: number // how much of the body's height (1448 units) shows; default ZOOM_HEIGHT
+}
 
-  // The CSS class for a shape: highlighted if it belongs to the region.
-  function part(...regions: BodyRegion[]) {
-    return region !== null && regions.includes(region) ? styles.active : styles.part
-  }
+// One zoom for every row, so they look like a set: about a quarter of the
+// body's height, enough to see the muscle and a little around it.
+const ZOOM_HEIGHT = 400
+
+// What each region lights up, and where the zoom goes. Back, triceps, glutes,
+// hamstrings and calves are seen from behind.
+const LOOKS: Record<BodyRegion, Look> = {
+  chest: { view: 'front', lit: ['chest'], focus: ['chest'] },
+  back: { view: 'back', lit: ['trapezius', 'upper-back', 'lower-back'], focus: ['upper-back'] },
+  shoulders: { view: 'front', lit: ['deltoids'], focus: ['deltoids'] },
+  biceps: { view: 'front', lit: ['biceps'], focus: ['biceps'] },
+  triceps: { view: 'back', lit: ['triceps'], focus: ['triceps'] },
+  forearms: { view: 'front', lit: ['forearm'], focus: ['forearm'] },
+  abs: { view: 'front', lit: ['abs', 'obliques'], focus: ['abs'] },
+  glutes: { view: 'back', lit: ['gluteal'], focus: ['gluteal'] },
+  hamstrings: { view: 'back', lit: ['hamstring'], focus: ['hamstring'] },
+  calves: { view: 'back', lit: ['calves'], focus: ['calves'] },
+  // Zoomed out further than the rest, so the whole leg shows, thighs to calves.
+  legs: {
+    view: 'front',
+    lit: ['quadriceps', 'adductors', 'tibialis', 'calves'],
+    focus: ['quadriceps', 'calves'],
+    height: 600,
+  },
+}
+
+// A group the app doesn't recognise (e.g. "Cardio"): the torso, nothing lit.
+const NO_REGION: Look = { view: 'front', lit: [], focus: ['chest', 'abs'] }
+
+// An anatomical figure zoomed onto one muscle group, which is lit in the accent
+// colour. It fills whatever box the CSS gives it: the zoom fits the box's
+// height and the sides are cropped evenly around the muscle.
+export function BodyFigure({ region, sex }: BodyFigureProps) {
+  const look = region ? LOOKS[region] : NO_REGION
+  const parts = FIGURES[`${sex === 'female' ? 'female' : 'male'}-${look.view}`]
+
+  const [x1, y1, x2, y2] = boundingBox(parts.filter((part) => look.focus.includes(part.slug)))
+  const height = look.height ?? ZOOM_HEIGHT
+  // A viewBox much wider than any row, with "slice" scaling: the height fits
+  // the row exactly and the extra width is cut off equally on both sides.
+  const width = height * 4
+  const viewBox = `${(x1 + x2 - width) / 2} ${(y1 + y2 - height) / 2} ${width} ${height}`
 
   return (
-    <svg className={styles.figure} viewBox="15 2 70 152" aria-hidden="true">
-      {/* Head and neck */}
-      <circle cx="50" cy="13" r="9" className={styles.part} />
-      <rect x="46" y="21" width="8" height="7" className={styles.part} />
-
-      {/* Shoulders */}
-      <ellipse cx="30" cy="35" rx="7.5" ry="6.5" className={part('shoulders')} />
-      <ellipse cx="70" cy="35" rx="7.5" ry="6.5" className={part('shoulders')} />
-
-      {rearView ? (
-        <>
-          {/* Upper back: traps and lats as one V shape */}
-          <path d="M38 29 H62 L60.5 49 L54 62 H46 L39.5 49 Z" className={part('back')} />
-          {/* Lower back */}
-          <rect x="42" y="63.5" width="16" height="8.5" rx="3" className={styles.part} />
-        </>
-      ) : (
-        <>
-          {/* Chest */}
-          <rect x="37.5" y="29" width="12" height="15" rx="4" className={part('chest')} />
-          <rect x="50.5" y="29" width="12" height="15" rx="4" className={part('chest')} />
-          {/* Abs: two columns of three */}
-          {[46, 55, 64].map((y) =>
-            [41, 50.5].map((x) => (
-              <rect key={`${x}-${y}`} x={x} y={y} width="8.5" height="7.5" rx="2" className={part('abs')} />
-            )),
-          )}
-        </>
+    <svg className={styles.figure} viewBox={viewBox} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      {parts.flatMap((part) =>
+        part.paths.map((d, i) => (
+          <path key={`${part.slug}-${i}`} d={d} className={partClass(part.slug, look)} />
+        )),
       )}
-
-      {/* Hips (glutes when seen from behind) */}
-      <rect x="38" y="74" width="24" height="10" rx="3.5" className={part('glutes')} />
-
-      {/* Upper arms: biceps from the front, triceps from behind */}
-      <rect x="21.5" y="42" width="9" height="20" rx="4.5" className={part('biceps', 'triceps')} />
-      <rect x="69.5" y="42" width="9" height="20" rx="4.5" className={part('biceps', 'triceps')} />
-
-      {/* Forearms and hands */}
-      <rect x="20" y="64" width="8.5" height="19" rx="4.25" className={part('forearms')} />
-      <rect x="71.5" y="64" width="8.5" height="19" rx="4.25" className={part('forearms')} />
-      <circle cx="24.25" cy="87" r="3.5" className={styles.part} />
-      <circle cx="75.75" cy="87" r="3.5" className={styles.part} />
-
-      {/* Thighs, calves, feet */}
-      <rect x="38.5" y="86" width="11" height="32" rx="5" className={part('legs')} />
-      <rect x="50.5" y="86" width="11" height="32" rx="5" className={part('legs')} />
-      <rect x="39.5" y="120" width="9" height="27" rx="4.5" className={part('legs', 'calves')} />
-      <rect x="51.5" y="120" width="9" height="27" rx="4.5" className={part('legs', 'calves')} />
-      <ellipse cx="44" cy="150.5" rx="5" ry="2.5" className={styles.part} />
-      <ellipse cx="56" cy="150.5" rx="5" ry="2.5" className={styles.part} />
     </svg>
   )
+}
+
+function partClass(slug: string, look: Look): string {
+  if (look.lit.includes(slug)) {
+    return styles.lit
+  }
+  return slug === 'hair' ? styles.hair : styles.part
+}
+
+// The box around several parts: [left, top, right, bottom].
+function boundingBox(parts: FigurePart[]): [number, number, number, number] {
+  return [
+    Math.min(...parts.map((part) => part.box[0])),
+    Math.min(...parts.map((part) => part.box[1])),
+    Math.max(...parts.map((part) => part.box[2])),
+    Math.max(...parts.map((part) => part.box[3])),
+  ]
 }

@@ -263,7 +263,7 @@ Uses `TODAY = "2026-10-01"`, so the 3-week window is Sep 11 – Oct 1, with Benc
 
 There are no automated UI tests. After UI changes, run `npm run build && npm run lint`, then click through the affected screens. A full smoke test:
 
-1. **Home:** 8 tiles with body figures, all visible on a phone screen. Today's split groups are first with TODAY, and their figures are clearly visible on the tint. No OVERDUE labels.
+1. **Home:** full-width rows, each with the figure zoomed onto its muscle in the right half (male or female per Body stats; Legs shows the whole leg). Today's split groups are first with TODAY, and their figures are clearly visible on the tint. No OVERDUE labels.
 2. **Muscle group:** lifts with last dates. "+ Add lift" with an existing name in another case doesn't duplicate. Edit → rename → archive (confirm) → back home.
 3. **Lift:** machine cards, records `185 lbs × 5   Sep 25`, 1RM on the right (none for plates), approximate `7~`, chart with tappable points, History opens.
 4. **Log set:**

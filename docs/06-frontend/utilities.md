@@ -198,7 +198,7 @@ The rounding steps are chosen so imperial values round-trip: 180 lbs saves as 81
 **File:** [`frontend/src/bodyRegions.ts`](../../frontend/src/bodyRegions.ts) — maps a muscle group's name to a body part for the [`BodyFigure`](components.md#bodyfigure).
 
 ### `type BodyRegion`
-`'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'forearms' | 'abs' | 'glutes' | 'calves' | 'legs'`
+`'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'forearms' | 'abs' | 'glutes' | 'hamstrings' | 'calves' | 'legs'`
 
 ### `regionForMuscleGroup(name) → BodyRegion | null`
 Lower-cases the name, then returns the **first** region (in this order) whose keyword list has a word **contained** in it:
@@ -211,11 +211,12 @@ Lower-cases the name, then returns the **first** region (in this order) whose ke
 | 4 | biceps | `bicep` |
 | 5 | triceps | `tricep` |
 | 6 | forearms | `forearm`, `grip`, `wrist` |
-| 7 | abs | `abs`, `abdom`, `core`, `oblique` |
+| 7 | abs | `abs`, `abdom`, `core`, `oblique`, `belly`, `stomach` |
 | 8 | glutes | `glute`, `butt`, `hip` |
-| 9 | calves | `calf`, `calves` |
-| 10 | legs | `leg`, `quad`, `hamstring`, `thigh` |
+| 9 | hamstrings | `hamstring` |
+| 10 | calves | `calf`, `calves` |
+| 11 | legs | `leg`, `quad`, `thigh` |
 
-Examples: "Chest" → chest, "Lats" → back, "Rear delts" → shoulders, "Calves" → calves, "Cardio" → `null` (figure with nothing highlighted).
+Examples: "Chest" → chest, "Lats" → back, "Rear delts" → shoulders, "Glutes" and "Butt" → glutes, "Hamstrings" → hamstrings, "Belly" → abs, "Cardio" → `null` (the torso with nothing lit). What each region lights up and how it's zoomed is in [BodyFigure](components.md#bodyfigure).
 
 Because matching is substring-based and ordered, some names match earlier than you might expect (e.g. "Lower back & hips" → back). To change a mapping, edit the keyword lists or their order.

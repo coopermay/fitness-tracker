@@ -204,6 +204,8 @@ When you add, rename or delete a file, update this page.
 | `src/theme.ts` | Theme choices + `useTheme` (applies the theme to `<html>`) | [Utilities](../06-frontend/utilities.md#themets) |
 | `src/swipeBack.ts` | `SwipeBackContext`: where swiping right goes | [Utilities](../06-frontend/utilities.md#swipebackts) |
 | `src/bodyRegions.ts` | Muscle group name → body region | [Utilities](../06-frontend/utilities.md#bodyregionsts) |
+| `src/bodyArt/figures.ts` | The four anatomical drawings (male/female, front/back) as SVG paths with bounding boxes | [Components](../06-frontend/components.md#bodyfigure) |
+| `src/bodyArt/LICENSE` | MIT license for the drawings (Hicham Elabbassi, react-native-body-highlighter) | [Design decisions](../01-overview/design-decisions.md#44-home-rows-with-anatomical-figures) |
 
 ### frontend/src/pages/
 
@@ -235,7 +237,7 @@ When you add, rename or delete a file, update this page.
 | `components/AddByName.tsx` + `.module.css` | "+ Add" button → one-field form | [Components](../06-frontend/components.md#addbyname) |
 | `components/AuthGate.tsx` | Login or waiting page until this device is logged in | [Components](../06-frontend/components.md#authgate) |
 | `components/BackLink.tsx` + `.module.css` | Back pill | [Components](../06-frontend/components.md#backlink) |
-| `components/BodyFigure.tsx` + `.module.css` | SVG figure with a highlighted region | [Components](../06-frontend/components.md#bodyfigure) |
+| `components/BodyFigure.tsx` + `.module.css` | Anatomical figure zoomed onto a muscle group | [Components](../06-frontend/components.md#bodyfigure) |
 | `components/DayDetails.tsx` + `.module.css` | Calendar day panel | [Components](../06-frontend/components.md#daydetails) |
 | `components/EditItem.tsx` + `.module.css` | Rename/archive panel | [Components](../06-frontend/components.md#edititem) |
 | `components/HistoryList.tsx` + `.module.css` | Set history rows | [Components](../06-frontend/components.md#historylist) |

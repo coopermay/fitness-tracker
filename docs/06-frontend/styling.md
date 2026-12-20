@@ -140,7 +140,7 @@ Every module and its classes. Shared patterns (segmented controls, title rows, b
 | --- | --- | --- |
 | `components/AddByName.module.css` | `button`, `form`, `input`, `actions`, `save`, `cancel`, `error` | Dashed full-width button; input font 1rem |
 | `components/BackLink.module.css` | `back` | Accent pill: 40px tall, `border-radius: 999px`, chevron + label |
-| `components/BodyFigure.module.css` | `figure`, `part`, `active` | `figure` is 96px tall, width auto; `part` fill `--figure`, `active` fill `--accent` |
+| `components/BodyFigure.module.css` | `figure`, `part`, `hair`, `lit` | `figure` fills its parent (100% × 100%); `part` fill `--figure`, `hair` the same at 60% opacity, `lit` fill `--accent` |
 | `components/DayDetails.module.css` | `sheet`, `header`, `date`, `summary`, `close`, `lifts`, `liftName`, `sets`, `set`, `machine`, `prBadge` | Fixed panel above the tab bar, max 50vh, scrollable, top-rounded, shadow; `machine` is a small muted line above its sets |
 | `components/EditItem.module.css` | `editButton`, `panel`, `label`, `input`, `actions`, `save`, `cancel`, `archive`, `restore`, `error` | Muted small "Edit"; the panel is a bordered card; Archive is error-outlined |
 | `components/HistoryList.module.css` | `list`, `row`, `date`, `main`, `chevron`, `notes` | Row grid `5.5em 1fr auto`; tabular numbers; notes on a second line |
@@ -153,7 +153,7 @@ Every module and its classes. Shared patterns (segmented controls, title rows, b
 | `pages/CalendarPage.module.css` | `title`, `totals`, `grid`, `weekday`, `month`, `square`, `today`, `selected`, `level0`…`level4`, `legend`, `legendSquare`, `sheetSpacer` | Grid `2.5rem repeat(7, minmax(0, 1fr))`, gap 5px, max 420px; squares `aspect-ratio: 1`, radius 6px |
 | `pages/FormPage.module.css` | `eyebrow`, `title` | Shared by log/edit set pages: the lift name small and muted above the title |
 | `pages/NotFoundPage.module.css` | `title`, `text`, `home` | `home` is a full-width outlined button in the accent colour |
-| `pages/HomePage.module.css` | `title`, `grid`, `tile`, `today`, `todayLabel` | `.today` overrides `--figure` with `color-mix(--text-muted 60%, --accent-tint)` so the figure stays visible on the tint; 2-column grid; tiles `min-height: 132px; padding: 12px` (keep, so all 8 fit on screen); the TODAY corner label is 0.6rem uppercase |
+| `pages/HomePage.module.css` | `title`, `list`, `row`, `name`, `figure`, `today`, `todayLabel` | Rows are 100px, `overflow: hidden` so the figure is cropped at the rounded corners; `name` is capped at 50% width above the figure; `figure` is the absolutely placed right half with a left-edge fade (`mask-image`); `.today` overrides `--figure` with `color-mix(--text-muted 55%, --accent-tint)` so the grey body still shows on the tint |
 | `pages/LiftPage.module.css` | `titleRow`, `title`, `archived`, `logButton`, `strengthPick`, `strengthHint`, `select`, `flash`, `flashRecord`, `cards`, `empty` | Log set is a 56px accent link-button |
 | `pages/MuscleGroupPage.module.css` | `titleRow`, `title`, `list`, `row`, `liftName`, `badge`, `lastDate`, `empty` | Rows ≥ 60px; `badge` = amber outlined "Plateau" pill |
 | `pages/TodayPage.module.css` | `title`, `tabs`, `tab`, `tabActive`, `tabCount`, `flash`, `flashRecord`, `group`, `cards`, `empty`, `showAll`, `rest`, `restTitle`, `restNext`, `restLink` | Muscle tabs: a sideways-scrolling row (bleeding to the screen edges) of 48px pills, the selected one filled with the accent; dashed Show all; centred rest-day card |
@@ -179,6 +179,6 @@ When adding UI, check:
 - [ ] It looks right on a light and a dark base, with a couple of accents (only tokens used)
 - [ ] Nothing is hidden behind the fixed tab bar (`#root` bottom padding handles normal flow; fixed elements must offset by `--tab-bar-height`)
 - [ ] Animations are disabled under `prefers-reduced-motion`
-- [ ] On Home, all 8 tiles still fit on a ~390×844 screen
+- [ ] On Home, the names stay in the left half of their rows and the figures fill the right half
 
 To check phone widths on a Mac: Chrome DevTools → device toolbar (`Cmd+Shift+M`).

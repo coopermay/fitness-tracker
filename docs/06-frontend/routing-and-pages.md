@@ -166,24 +166,24 @@ The gym screen, one muscle group at a time: your usual lifts with your best set 
 
 **File:** [`pages/HomePage.tsx`](../../frontend/src/pages/HomePage.tsx) · **Route:** `/` · **Styles:** `HomePage.module.css`
 
-The grid of muscle groups. It's the app's landing page.
+The list of muscle groups. It's the app's landing page.
 
 **Data:**
 | Hook | Use | Blocks rendering? |
 | --- | --- | --- |
-| `useMuscleGroups()` | the tiles | yes |
-| `useSplit()` | which groups are today's | yes (so tiles don't jump when today's groups move up) |
+| `useMuscleGroups()` | the rows | yes |
+| `useSplit()` | which groups are today's | yes (so rows don't jump when today's groups move up) |
+| `useSettings()` | `sex`, for male or female figures | yes (so the figures don't switch body after appearing) |
 
 **Behaviour:**
 1. Works out today's group ids: `split.data.days.find(d => d.weekday === currentWeekday())?.muscle_group_ids`.
-2. Orders tiles as **today's groups first**, then everything else, each in creation order.
-3. Renders a `<ul>` 2-column grid. Each tile is a `<Link to="/muscle-groups/:id">` containing:
-   - a **TODAY** label (top-left) if it's in today's split, and the tile gets `.today` (blue tint + border),
-   - a `<BodyFigure region={regionForMuscleGroup(name)} />`,
-   - the name.
+2. Orders rows as **today's groups first**, then everything else, each in creation order.
+3. Renders a `<ul>` of full-width rows, 100px tall. Each row is a `<Link to="/muscle-groups/:id">` containing:
+   - on the left, the name, with a small **TODAY** label above it if it's in today's split (the row gets `.today`: accent tint + border),
+   - on the right half, `<BodyFigure region={regionForMuscleGroup(name)} sex={settings.sex} />`, fading in from the left (`mask-image`) so it blends into the row. The name is limited to the left half so it never runs into the figure.
 4. The heading reads **Lift Tracker** in the accent colour.
 
-**Layout rule:** tiles keep `12px` padding and a `132px` minimum height so all 8 fit on one phone screen. The TODAY label sits in a corner beside the figure's head (see [Design decisions → 29](../01-overview/design-decisions.md#29-home-tiles-keep-their-height)).
+**Layout:** rows are 100px tall so the figure is big enough to read at a glance. That means Home scrolls a little once there are more than about six groups, which the owner chose over smaller figures (see [Design decisions → 44](../01-overview/design-decisions.md#44-home-rows-with-anatomical-figures)).
 
 ---
 
