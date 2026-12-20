@@ -154,7 +154,7 @@ What this shows:
 | --- | --- |
 | `lift.name`, `lift.archived`, `lift.muscle_group_id` | Lift page title, "(archived)", back link |
 | `machine_groups[]` | One `MachineCard` each, in order |
-| `units[].records` | Rows like `185 lbs × 5 · Sep 25` with `1RM 216` on the right |
+| `units[].records` | Rows like `185 lbs × 5   Sep 25` with `1RM 216` on the right |
 | `units[].progress` | `ProgressChart`, if there are 2 or more points |
 | `history` | "History (n)" list; each row links to `/lifts/{id}/sets/{setId}` |
 | `machine_groups[0].machine` | Log set form's preselected machine |

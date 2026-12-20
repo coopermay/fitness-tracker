@@ -37,7 +37,9 @@ export function CalendarPage() {
     <>
       <h1 className={styles.title}>Calendar</h1>
       <p className={styles.totals}>
-        {totalSets} sets · {totalPrs} PRs on {calendar.data.length} days
+        {calendar.data.length === 0
+          ? 'Nothing logged yet. Each day you train fills in a square.'
+          : `${count(totalSets, 'set')} and ${count(totalPrs, 'PR')} over ${count(calendar.data.length, 'day')}`}
       </p>
 
       <div className={styles.grid}>
@@ -120,4 +122,9 @@ function DaySquare({ date, day, level, isToday, isSelected, onClick }: DaySquare
       onClick={onClick}
     />
   )
+}
+
+// count(1, 'set') -> "1 set", count(3, 'set') -> "3 sets"
+function count(n: number, noun: string): string {
+  return `${n.toLocaleString('en-US')} ${noun}${n === 1 ? '' : 's'}`
 }

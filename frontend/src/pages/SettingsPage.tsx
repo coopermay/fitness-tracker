@@ -64,7 +64,7 @@ export function SettingsPage() {
       <h2 className={styles.sectionLabel}>Body stats</h2>
       <p className={styles.hint}>
         {bodySummary.length > 0
-          ? bodySummary.join(' • ')
+          ? bodySummary.join(', ')
           : 'Age, height and weight, for calories, protein and relative strength.'}
       </p>
       <SettingsLink to="/settings/body" label="Edit body stats" />

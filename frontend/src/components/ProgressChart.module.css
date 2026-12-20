@@ -12,6 +12,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.captionDate {
+  margin-right: 8px;
+  color: var(--text-muted);
+}
+
 .metric {
   color: var(--text-muted);
   font-size: 0.75rem;

@@ -60,8 +60,9 @@ export function LogSetPage() {
 
   return (
     <>
+      <p className={styles.eyebrow}>{records.data.lift.name}</p>
       <h1 className={styles.title}>
-        Log set <span className={styles.liftName}>· {records.data.lift.name}</span>
+        Log set
       </h1>
       <SetForm
         records={records.data}

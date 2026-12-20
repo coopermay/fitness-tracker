@@ -40,7 +40,12 @@ export function TodayLiftCard({ lift, groupId }: TodayLiftCardProps) {
           <Row label="Best">
             {formatWeight(best.weight_value, best.weight_unit)} ×{' '}
             {formatReps(best.reps, best.approximate)}
-            {lift.best_date && <span className={styles.muted}> · {formatDate(lift.best_date)}</span>}
+            {lift.best_date && (
+              <>
+                {' '}
+                <span className={styles.aside}>on {formatDate(lift.best_date)}</span>
+              </>
+            )}
           </Row>
         )}
         {target && (
@@ -48,7 +53,15 @@ export function TodayLiftCard({ lift, groupId }: TodayLiftCardProps) {
             <strong className={styles.target}>
               {formatWeight(target.weight_value, target.weight_unit)} × {target.reps}
             </strong>
-            {target.move_up && <span className={styles.muted}> · new weight</span>}
+            {target.move_up && best && (
+              <>
+                {/* The space sits outside the no-wrap note, so the line can break there. */}
+                {' '}
+                <span className={styles.aside}>
+                  up from {formatWeight(best.weight_value, best.weight_unit)}
+                </span>
+              </>
+            )}
           </Row>
         )}
       </dl>
@@ -73,22 +86,16 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-// "185 × 6 PR · 185 × 5 · 175 × 7  lbs": the unit once at the end, since a
-// session's sets share it.
+// Today's sets, one per line: "190 lbs × 10  PR".
 function SetList({ sets }: { sets: TodaySet[] }) {
-  const unit = formatWeight(sets[0].weight_value, sets[0].weight_unit).split(' ')[1]
   return (
-    <>
-      {sets.map((set, i) => (
-        <span key={set.id}>
-          {i > 0 && ' · '}
-          <span className={styles.set}>
-            {set.weight_value} × {formatReps(set.reps, set.approximate)}
-            {set.is_pr && <span className={styles.pr}>PR</span>}
-          </span>
-        </span>
-      ))}{' '}
-      <span className={styles.muted}>{unit}</span>
-    </>
+    <ul className={styles.sets}>
+      {sets.map((set) => (
+        <li key={set.id}>
+          {formatWeight(set.weight_value, set.weight_unit)} × {formatReps(set.reps, set.approximate)}
+          {set.is_pr && <span className={styles.pr}>PR</span>}
+        </li>
+      ))}
+    </ul>
   )
 }

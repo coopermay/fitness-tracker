@@ -80,8 +80,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The machine, once above its sets */
 .machine {
+  padding-top: 2px;
   color: var(--text-muted);
+  font-size: 0.85rem;
 }
 
 .prBadge {

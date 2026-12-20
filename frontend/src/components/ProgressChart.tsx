@@ -49,7 +49,8 @@ export function ProgressChart({ points, unit }: ProgressChartProps) {
       <figcaption className={styles.caption}>
         <span className={styles.metric}>{isPlates ? 'Heaviest' : 'Est. 1RM'}</span>
         <span>
-          {formatDate(current.date)} · {formatWeight(current.weight_value, unit)} ×{' '}
+          <span className={styles.captionDate}>{formatDate(current.date)}</span>
+          {formatWeight(current.weight_value, unit)} ×{' '}
           {formatReps(current.reps, current.approximate)}
           {!isPlates && <strong> → {current.value}</strong>}
         </span>

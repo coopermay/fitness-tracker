@@ -40,9 +40,10 @@ export function InsightsPage() {
         <div className={styles.score}>
           <span className={styles.scoreNumber}>{score.score}</span>
           <span className={styles.scoreText}>
-            <strong>Strength score · {score.level}</strong>
+            <strong className={styles.scoreLevel}>{score.level}</strong>
             <span className={styles.muted}>
-              Out of 100, from {score.graded_lifts} graded {score.graded_lifts === 1 ? 'lift' : 'lifts'}
+              Strength score out of 100, from {score.graded_lifts} graded{' '}
+              {score.graded_lifts === 1 ? 'lift' : 'lifts'}
             </span>
           </span>
         </div>
@@ -54,9 +55,9 @@ export function InsightsPage() {
           <dl className={styles.stats}>
             {calories && (
               <>
-                <Stat label="Maintenance" value={`${calories.maintenance} kcal`} strong />
-                <Stat label="Cut (−500)" value={`${calories.cut} kcal`} />
-                <Stat label="Lean bulk (+300)" value={`${calories.lean_bulk} kcal`} />
+                <Stat label="Maintenance" value={kcal(calories.maintenance)} strong />
+                <Stat label="Cut (−500)" value={kcal(calories.cut)} />
+                <Stat label="Lean bulk (+300)" value={kcal(calories.lean_bulk)} />
               </>
             )}
             {protein && (
@@ -84,18 +85,21 @@ export function InsightsPage() {
           <ul className={styles.strength}>
             {strength.map((row) => (
               <li key={row.lift_id}>
+                {/* Two lines on each side: lift (and grade) over machine,
+                    ratio over the set it came from. */}
                 <Link className={styles.strengthRow} to={`/lifts/${row.lift_id}`}>
-                  <span className={styles.strengthName}>
-                    {row.lift_name}
-                    <span className={styles.strengthDetail}>
-                      {row.machine_name ?? 'No machine'}
-                      {row.automatic} · {formatWeight(row.weight_value, row.weight_unit)}{' '}
-                      × {row.reps}
+                  <span className={styles.strengthLeft}>
+                    <span className={styles.strengthName}>
+                      {row.lift_name}
+                      {row.level && <span className={styles.level}>{row.level}</span>}
                     </span>
+                    <span className={styles.strengthDetail}>{row.machine_name ?? 'No machine'}</span>
                   </span>
                   <span className={styles.ratioColumn}>
                     <span className={styles.ratio}>{row.ratio.toFixed(2)}×</span>
-                    {row.level && <span className={styles.level}>{row.level}</span>}
+                    <span className={styles.strengthDetail}>
+                      {formatWeight(row.weight_value, row.weight_unit)} × {row.reps}
+                    </span>
                   </span>
                 </Link>
               </li>
@@ -179,29 +183,43 @@ function StandardsGuide({ sex }: { sex: Sex | null }) {
   )
 }
 
-// "Novice 0.75× · Intermediate 1× · …" for your sex, or both if it isn't set.
+// A small table: the levels across the top, the ratio needed for each below.
+// One row for your sex, or a row each for men and women if it isn't set.
 function Thresholds({ item, sex }: { item: StandardGuide; sex: Sex | null }) {
   const rows: [string, number[]][] =
     sex === 'female'
       ? [['', item.female]]
       : sex === 'male'
         ? [['', item.male]]
-        : [['Men: ', item.male], ['Women: ', item.female]]
+        : [['Men', item.male], ['Women', item.female]]
+  const labelled = rows[0][0] !== ''
   return (
-    <>
-      {rows.map(([prefix, values]) => (
-        <span key={prefix} className={styles.guideThresholds}>
-          {prefix}
-          {item.levels.map((level, i) => (
-            <span key={level}>
-              {i > 0 && ' · '}
-              <span className={styles.nowrap}>
-                {level} {values[i]}×
-              </span>
-            </span>
+    <table className={styles.thresholds}>
+      <thead>
+        <tr>
+          {labelled && <th />}
+          {item.levels.map((level) => (
+            <th key={level} scope="col">
+              {level}
+            </th>
           ))}
-        </span>
-      ))}
-    </>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, values]) => (
+          <tr key={label}>
+            {labelled && <th scope="row">{label}</th>}
+            {values.map((value, i) => (
+              <td key={item.levels[i]}>{value}×</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
+}
+
+// 3040 -> "3,040 kcal"
+function kcal(value: number): string {
+  return `${value.toLocaleString('en-US')} kcal`
 }

@@ -68,23 +68,35 @@
   margin: 0;
 }
 
-/* Never split one set ("45 × 10 PR") across two lines */
-.set {
-  white-space: nowrap;
+/* Today's sets, one per line */
+.sets {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .target {
   color: var(--accent);
   font-size: 1.1rem;
+  white-space: nowrap; /* never "165 lbs ×" on one line and "6" on the next */
 }
 
 .muted {
   color: var(--text-muted);
 }
 
+/* "on Dec 15", "up from 155 lbs": wraps to the next line as a whole */
+.aside {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 /* Same green as the calendar's PR badge */
 .pr {
-  margin-left: 4px;
+  margin-left: 6px;
   padding: 0 5px;
   border-radius: 4px;
   background: #1a7f37;

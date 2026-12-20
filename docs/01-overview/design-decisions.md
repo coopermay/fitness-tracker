@@ -216,6 +216,11 @@ A log of the significant choices made while building Lift Tracker: what was deci
 **Why:** It was the owner's idea. It makes blank and simple passwords safe enough to put the app on the public internet (so Mom needs no Tailscale), because the password only picks the account. The link's random token is the proof, so the owner can approve from any browser, including their own phone's very first login. The link's address comes from the `APP_URL` setting rather than the request, so a forged `Host` header can't send it to another site. The hourly cap stops bots from flooding the inbox. Gmail needs no new service or dependency. Approving inside the app (no email) was considered and set aside.
 **Consequences:** Anyone who can read the owner's email can approve logins. If Gmail sending fails, the login fails (503) and isn't kept, but devices already logged in carry on. Google can refuse to create an App Password for up to a week on an account it doesn't trust yet; until then the printed link in `docker compose logs backend` works. The device name and IP are only hints: both can be faked. Migration 0008 adds the approval columns to `login_sessions`.
 
+## 43. No dot separators in the interface
+**Decision:** Text in the app doesn't join pieces with "·" or "•". It uses words ("175 lbs × 8 on Oct 2", "156 sets and 152 PRs over 64 days", "up from 175 lbs"), commas ("4 sets, 4 PRs"), spacing (a muted date 10px after a record), or layout: two lines instead of one (Insights rows), one set per line (Today), the machine once above its sets (calendar day), a small table (grading guide), a small label above a title (log and edit set).
+**Why:** The owner found the dots everywhere looked machine-made, and long dot-joined lines wrapped badly on a phone.
+**Consequences:** Short notes that must stay whole ("up from 155 lbs") are `nowrap`, with the space before them outside the `nowrap` part so the line can still break there. The wiki's own page headers still use "·"; that's documentation, not the app.
+
 ---
 
 ### Template for new entries

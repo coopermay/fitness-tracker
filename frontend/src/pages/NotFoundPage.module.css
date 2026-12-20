@@ -1,0 +1,23 @@
+.title {
+  margin: 12px 0 8px;
+  font-size: 1.5rem;
+}
+
+.text {
+  margin: 0 0 20px;
+  color: var(--text-muted);
+}
+
+/* Same look as the outlined buttons elsewhere */
+.home {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-size);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}

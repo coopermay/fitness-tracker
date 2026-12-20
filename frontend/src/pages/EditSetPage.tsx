@@ -60,8 +60,9 @@ export function EditSetPage() {
 
   return (
     <>
+      <p className={styles.eyebrow}>{records.data.lift.name}</p>
       <h1 className={styles.title}>
-        Edit set <span className={styles.liftName}>· {records.data.lift.name}</span>
+        Edit set
       </h1>
       <SetForm
         records={records.data}

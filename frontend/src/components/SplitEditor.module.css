@@ -45,7 +45,13 @@
 }
 
 .chevron {
+  flex-shrink: 0;
   color: var(--text-muted);
+  transition: transform 150ms;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
 }
 
 .chips {

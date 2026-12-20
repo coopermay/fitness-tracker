@@ -135,9 +135,9 @@ Numbers worked out from your body stats and your lifts. (Not to be confused with
 
 1. "Insights".
 2. **Setup prompt** (dashed card) while body stats are missing: "Add your sex, height… in Settings → Body stats to see everything here" (or "…your calories" when only the calorie inputs are missing), linking to `/settings/body`.
-3. **Strength score card** (accent border and tint): the 0–100 score in large type, "Strength score · Intermediate", and how many lifts it's from. Shown once a lift is graded.
+3. **Strength score card** (accent border and tint): the 0–100 score in large type, the level ("Intermediate"), and "Strength score out of 100, from 3 graded lifts". Shown once a lift is graded.
 4. **Your numbers:** a `<dl>` card with **Maintenance**, Cut (−500), Lean bulk (+300), **Protein**, and **Water** ("90 fl oz a day", with "105 fl oz on training days" as a smaller second line; litres on metric). `Stat` takes an optional `note` for that second line. (Age and resting calories were removed at the user's request.)
-5. **Relative strength:** lifts strongest first. Each row: the name; the machine, "(auto)" if picked automatically, and the best set ("Barbell (auto) · 185 lbs × 6"); on the right the ratio ("1.26×") and, for graded lifts, a level pill ("Intermediate"). Rows link to the lift page, where the machine can be changed. The hint explains this, and asks for sex when grades need it.
+5. **Relative strength:** lifts strongest first. Each row has two lines a side: on the left the name (with a level pill such as "Intermediate" for graded lifts) over the machine, which shortens with "…" if long; on the right the ratio ("1.26×") over the set it came from ("185 lbs × 6"). Rows link to the lift page, where the machine can be changed. The hint explains this, and asks for sex when grades need it.
 6. **Which lifts get a grade?**: an in-file `StandardsGuide`, built on a native `<details>`/`<summary>` (it opens and closes on tap without any React state). It explains the matching rule, then lists the barbell and dumbbell standards from `useStrengthStandards()`: each lift's name, the words its name needs (and the excluded variations), and the ratios for each level for your sex (both sexes if it isn't set). Each "Level N×" stays on one line.
 7. A footnote naming the formulas and saying the standards are approximate and not age-adjusted.
 
@@ -156,7 +156,7 @@ The gym screen, one muscle group at a time: your usual lifts with your best set 
 2. A flash banner when you come back from logging (the same `LiftPageState` mechanism as the lift page: copied into state once, then cleared from history, keeping `location.search` so the selected tab survives).
 3. **Muscle group tabs:** a pill per group in today's split, with "*n*/*m*" done (or ✓ when all your usual lifts are done). The row scrolls sideways if needed and is marked `data-no-swipe`, so scrolling it doesn't change pages ([`useSwipe`](utilities.md#useswipets)).
 4. The selected group's `GroupSection`: a [`TodayLiftCard`](components.md#todayliftcard) per usual lift, and a dashed **Show all (*k* more)** toggle for `other_lifts`. It says so if nothing in the group was trained in the last 6 weeks. `key={group.id}` resets Show all when switching tabs.
-5. **Rest day** (no groups): "Rest day", "Next up: Back, Biceps on Saturday, Oct 17" (or a link to set up the split), and a "Train anyway: browse muscle groups" link to Home.
+5. **Rest day** (no groups): "Rest day", "Next up: Back, Biceps on Saturday, Oct 17" (or a link to set up the split), and a "Browse muscle groups" link to Home.
 
 **Which tab is selected:** kept in the URL as `?group=<id>` (`useSearchParams`; tapping a pill uses `replace`, so tabs don't pile up history). The page remounts when you come back from logging a set, and local state would reset, but the URL survives the round trip: each card's Log set link carries `&group=<id>`, and the log page returns to `/today?group=<id>`. Without a valid `group` (e.g. from the tab bar), `selectedGroup` picks the first group you haven't finished, else the first.
 
@@ -273,7 +273,7 @@ navigate(returnTo, { replace: true, state: { flash } })
 ```
 where `flash` is `{text: "New best at 185 lbs!", isRecord: true}` if `is_new_record`, else `{text: "Logged 185 lbs × 4", isRecord: false}`. `replace: true` swaps the form out of the browser history.
 
-**Heading:** "Log set · *Lift name*".
+**Heading:** the lift's name small and muted (`.eyebrow`), then "Log set". The edit page does the same with "Edit set".
 
 ---
 
@@ -318,7 +318,7 @@ A GitHub-style activity heatmap turned vertical: one row per week (Sunday to Sat
 | `totalSets`, `totalPrs` | sums over all days |
 
 **Rendering:**
-1. Heading "Calendar" and a summary: "*N* sets · *M* PRs on *D* days".
+1. Heading "Calendar" and a summary: "156 sets and 152 PRs over 64 days" (singular for 1, thousands separators), or "Nothing logged yet. Each day you train fills in a square." when empty.
 2. A CSS grid with 8 columns: month label + Sun…Sat.
    - A header row: an empty corner, then the letters `S M T W T F S`.
    - Per week, a `<Fragment key={week.days[0]}>` with the month label cell and 7 cells. Days after today are empty `<span>`s. Other days are a `DaySquare` button.
@@ -343,7 +343,7 @@ A GitHub-style activity heatmap turned vertical: one row per week (Sunday to Sat
 1. **Muscle groups.** A hint ("New muscle groups appear on the Home screen."), then `AddByName` ("+ Add muscle group"). After adding, it shows "“Name” is on the Home screen." because the new tile isn't visible from here.
 2. **Weekly split.** A hint, then an "Edit weekly split ›" row that opens [SplitPage](#splitpage).
 3. **Theme.** A hint, then a "Change theme ›" row that opens [ThemePage](#themepage).
-4. **Body stats.** Your saved height and weight as the hint (`5'10" • 165 lbs`, via `formatHeight`/`formatBodyweight` from [`body.ts`](utilities.md#bodyts)), or a description if none, then an "Edit body stats ›" row that opens [BodyPage](#bodypage).
+4. **Body stats.** Your saved height and weight as the hint (`5'10", 165 lbs`, via `formatHeight`/`formatBodyweight` from [`body.ts`](utilities.md#bodyts)), or a description if none, then an "Edit body stats ›" row that opens [BodyPage](#bodypage).
 5. **Default unit.** A segmented control (lbs / kg / plates). Tapping calls `updateSettings.mutate({default_unit})`. The update is optimistic (the cache changes before the server answers), so the selection moves instantly.
 6. **Target reps.** Two `<select>`s (1–20), "6 to 8 reps", saving `{rep_range_min}` / `{rep_range_max}` on change. Options that would cross the other end are disabled. The hint names the move-up point (max + 1). Errors from either control show "Couldn't save: …".
 7. **Account.** "Logged in as mom." (or "Logged in as the owner." for the blank username), then a full-width **Log out** button (`.logout`, error-coloured text). It asks `window.confirm('Log out on this phone?')`, then `logout.mutate()`. Other devices stay logged in.
@@ -405,7 +405,7 @@ Only the **inputs** live here; the numbers worked out from them are on the [Insi
 
 **File:** [`pages/NotFoundPage.tsx`](../../frontend/src/pages/NotFoundPage.tsx)
 
-A heading "Not found" and a link "Back to muscle groups" → `/`. It's rendered by the `*` route, and directly by pages when their item doesn't exist (bad id, archived muscle group, a set that isn't in the lift's history).
+A heading "Page not found", a muted line ("This link doesn't lead anywhere. The lift or muscle group may have been archived."), and a full-width outlined "Go to Home" button → `/` (`NotFoundPage.module.css`). It's rendered by the `*` route, and directly by pages when their item doesn't exist (bad id, archived muscle group, a set that isn't in the lift's history).
 
 ---
 
@@ -418,4 +418,4 @@ Shared by `LogSetPage` and `EditSetPage`, which have identical headings:
 | Class | Style |
 | --- | --- |
 | `.title` | `1.5rem` heading with spacing above the form |
-| `.liftName` | Muted, normal-weight "· Lift name" after the title |
+| `.eyebrow` | The lift's name, small and muted, above the title |

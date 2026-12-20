@@ -36,6 +36,11 @@
 .scoreText {
   display: flex;
   flex-direction: column;
+  gap: 2px;
+}
+
+.scoreLevel {
+  font-size: 1.1rem;
 }
 
 .muted {
@@ -131,16 +136,27 @@
   background: var(--surface-pressed);
 }
 
+.strengthLeft {
+  display: flex;
+  min-width: 0; /* lets a long machine name shorten with "…" instead of wrapping */
+  flex-direction: column;
+  gap: 2px;
+}
+
 .strengthName {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   font-weight: 600;
 }
 
 .strengthDetail {
+  overflow: hidden;
   color: var(--text-muted);
   font-size: 0.85rem;
   font-weight: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ratioColumn {
@@ -153,6 +169,7 @@
 
 /* Beginner ... Elite */
 .level {
+  flex-shrink: 0;
   padding: 0 8px;
   border: 1px solid var(--accent);
   border-radius: 999px;
@@ -217,13 +234,29 @@
   border-top: 1px solid var(--border);
 }
 
-.guideThresholds {
-  color: var(--accent);
+/* The ratios needed for each level: levels across, values below */
+.thresholds {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
   font-size: 0.8rem;
+  table-layout: fixed;
 }
 
-.nowrap {
-  white-space: nowrap;
+.thresholds th {
+  color: var(--text-muted);
+  font-weight: normal;
+  text-align: left;
+}
+
+.thresholds td {
+  padding-top: 1px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.thresholds tbody th {
+  padding-right: 8px;
 }
 
 .footnote {

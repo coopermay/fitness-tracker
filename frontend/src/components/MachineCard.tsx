@@ -89,7 +89,7 @@ function RecordLine({ record }: { record: RecordRow }) {
         {formatWeight(record.weight_value, record.weight_unit)} ×{' '}
         {formatReps(record.reps, record.approximate)}
         {record.performed_on && (
-          <span className={styles.recordDate}> · {formatDate(record.performed_on)}</span>
+          <span className={styles.recordDate}>{formatDate(record.performed_on)}</span>
         )}
       </span>
       {record.estimated_1rm !== null && (

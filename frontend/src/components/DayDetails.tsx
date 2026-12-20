@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Link } from 'react-router'
 import type { CalendarDay } from '../api/types'
 import { formatLongDate, formatReps, formatWeight } from '../format'
@@ -33,17 +34,20 @@ export function DayDetails({ date, day, onClose }: DayDetailsProps) {
                 {lift.lift_name} ›
               </Link>
               <ul className={styles.sets}>
-                {lift.sets.map((set) => (
-                  <li key={set.id} className={styles.set}>
-                    <span>
-                      {formatWeight(set.weight_value, set.weight_unit)} ×{' '}
-                      {formatReps(set.reps, set.approximate)}
-                      {set.machine_name && (
-                        <span className={styles.machine}> · {set.machine_name}</span>
-                      )}
-                    </span>
-                    {set.is_pr && <span className={styles.prBadge}>PR</span>}
-                  </li>
+                {lift.sets.map((set, i) => (
+                  <Fragment key={set.id}>
+                    {/* The machine once above its sets, again only if it changes. */}
+                    {set.machine_name && set.machine_name !== lift.sets[i - 1]?.machine_name && (
+                      <li className={styles.machine}>{set.machine_name}</li>
+                    )}
+                    <li className={styles.set}>
+                      <span>
+                        {formatWeight(set.weight_value, set.weight_unit)} ×{' '}
+                        {formatReps(set.reps, set.approximate)}
+                      </span>
+                      {set.is_pr && <span className={styles.prBadge}>PR</span>}
+                    </li>
+                  </Fragment>
                 ))}
               </ul>
             </li>
@@ -59,5 +63,5 @@ function summary(day: CalendarDay): string {
   if (day.pr_count === 0) {
     return sets
   }
-  return `${sets} · ${day.pr_count} ${day.pr_count === 1 ? 'PR' : 'PRs'}`
+  return `${sets}, ${day.pr_count} ${day.pr_count === 1 ? 'PR' : 'PRs'}`
 }

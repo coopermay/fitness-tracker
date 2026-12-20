@@ -133,7 +133,7 @@ function RestDay({ next }: { next: { date: string; muscle_groups: string[] } | n
         </p>
       )}
       <Link className={styles.restLink} to="/">
-        Train anyway: browse muscle groups
+        Browse muscle groups
       </Link>
     </div>
   )

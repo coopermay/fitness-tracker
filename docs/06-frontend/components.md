@@ -125,8 +125,8 @@ The panel that appears when you tap a calendar square.
 | `onClose` | `() => void` | Called by the ✕ button |
 
 **Renders:**
-- A header with the long date (`formatLongDate`, e.g. "Friday, Sep 25"), a summary ("4 sets · 4 PRs", "1 set", or "Nothing logged"), and a ✕ close button.
-- Per lift: a link "**Bench ›**" → `/lifts/:id`, then each set as "185 lbs × 5 · Barbell" with a green **PR** badge when `is_pr`.
+- A header with the long date (`formatLongDate`, e.g. "Friday, Sep 25"), a summary ("4 sets, 4 PRs", "1 set", or "Nothing logged"), and a ✕ close button.
+- Per lift: a link "**Bench ›**" → `/lifts/:id`, then its sets ("185 lbs × 5") with a green **PR** badge when `is_pr`. The machine is a small muted line above the first set on it, and again only if the next set is on a different machine (a `Fragment` per set).
 
 **Layout:** `position: fixed`, just above the tab bar (`bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom))`), max 50vh tall and scrollable, with rounded top corners and a shadow. The PR badge uses the fixed green `#1a7f37`, matching the "New best" banner.
 
@@ -188,7 +188,7 @@ One card per machine on the lift page.
    - `last_performed_on` (`formatDate`),
    - an `EditItem` for real machines only (renaming a machine affects every lift that uses it).
 2. **Per unit:** a unit heading (only if the card has more than one unit), then:
-   - `RecordLine` rows: **`185 lbs × 5`** in large text, a muted `· Sep 25`, and `1RM 216` on the right (hidden for plates),
+   - `RecordLine` rows: **`185 lbs × 5`** in large text, the date muted and spaced 10px after it (`Sep 25`), and `1RM 216` on the right (hidden for plates),
    - a `ProgressChart` if `progress.length >= 2`, keyed by `progress.length` so it resets to the newest point when a session is added.
 3. A **"History (n)" / "Hide history"** toggle, and the `HistoryList` when open.
 
@@ -264,7 +264,7 @@ low/high = data min/max ∓ 15% of the range   (∓ 5 when every value is equal,
 - The first and last dates are labelled along the bottom.
 - Each point is a visible circle (radius 3.5, or 5.5 when selected) plus an invisible radius-14 **hit circle**, so small points are easy to tap.
 
-**Caption:** "EST. 1RM" (or "HEAVIEST") on the left. On the right, the selected session: "Sep 25 · 185 lbs × 5 **→ 216**".
+**Caption:** "EST. 1RM" (or "HEAVIEST") on the left. On the right, the selected session: the date muted (`captionDate`), then "185 lbs × 5 **→ 216**".
 
 ---
 
@@ -356,7 +356,7 @@ The weekly split editor on the Settings page.
 **Behaviour:**
 - `toDraft(split)` converts the server shape into the draft shape.
 - `hasChanges = JSON.stringify(draft) !== JSON.stringify(toDraft(split))`. **Save split** is enabled only when there are changes.
-- **Day rows:** "Monday · Chest, Triceps ⌄" (or "Rest"), listed **Sunday first** (`DISPLAY_ORDER = [6, 0, 1, …, 5]`) to match the calendar. Only the display order changes: the draft and the API still use Monday = 0. Tapping a row opens/closes that day's chips.
+- **Day rows:** the day name, a summary ("Chest, Triceps" or "Rest") and an SVG chevron that turns to point up while the day is open (`chevronOpen`, 150ms), listed **Sunday first** (`DISPLAY_ORDER = [6, 0, 1, …, 5]`) to match the calendar. Only the display order changes: the draft and the API still use Monday = 0. Tapping a row opens/closes that day's chips.
 - **Chips:** one per muscle group, `aria-pressed` when selected (filled accent). Tapping toggles it in the draft.
 - **Save:** `useUpdateSplit().mutateAsync({days: draft.map((ids, weekday) => ({weekday, muscle_group_ids: ids}))})` (always all 7 days), then closes the open day and shows "Split saved.".
 - The summary only names **visible** groups, so ids of archived groups in the saved split are silently ignored.
@@ -404,10 +404,10 @@ Renders an `<article>` card:
 - The machine name, muted. Every row below is for this machine.
 - A `<dl>` (description list) of rows, each a label and a value:
   - **Today:** today's sets, if any, with PR badges.
-  - **Best:** your best set and its date: "175 lbs × 8 · Oct 2" (no PR badge).
-  - **Goal:** in accent colour, "175 lbs × 9", or "180 lbs × 6 · new weight" when moving up.
+  - **Best:** your best set and its date: "175 lbs × 8 on Oct 2" (no PR badge).
+  - **Goal:** in accent colour, "175 lbs × 9", or "180 lbs × 6 up from 175 lbs" when moving up (the best set's weight).
 - With no best: "Not logged yet.", or "First time on this machine." if you've logged on a new machine today.
 - A full-width **Log set** button → `/lifts/:id/log?from=today&group=:groupId`.
 
-Today's sets are shown compactly by the in-file `SetList`, "185 × 6 PR · 185 × 5 lbs", with the unit once at the end. Each set has `white-space: nowrap`, so one set never splits across lines. PR badges use the same fixed green as the calendar.
+Today's sets are listed by the in-file `SetList`, one per line ("185 lbs × 6" with a **PR** badge). PR badges use the same fixed green as the calendar. The goal and the muted notes ("on Oct 2", "up from 175 lbs") are `nowrap`, with the space between them outside, so on a narrow phone a note moves to the next line whole instead of splitting.
 
