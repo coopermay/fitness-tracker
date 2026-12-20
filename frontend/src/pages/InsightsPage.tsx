@@ -1,8 +1,9 @@
 import { Link } from 'react-router'
-import { useBody, useSettings, useStrengthStandards } from '../api/queries'
+import { useBody, useCalendar, useSettings, useStrengthStandards } from '../api/queries'
 import type { BodyUnits, Sex, StandardGuide } from '../api/types'
+import { bestDay } from '../calendar'
 import { QueryStatus } from '../components/QueryStatus'
-import { formatWeight, todayIsoDate } from '../format'
+import { formatLongDate, formatWeight, todayIsoDate } from '../format'
 import styles from './InsightsPage.module.css'
 
 const MISSING_LABELS = { sex: 'sex', birth_date: 'date of birth', height_cm: 'height', weight_kg: 'weight' }
@@ -17,12 +18,14 @@ function formatWater(ml: number, units: BodyUnits): string {
 export function InsightsPage() {
   const body = useBody(todayIsoDate())
   const settings = useSettings() // for the water units
+  const calendar = useCalendar() // for your best day
 
   if (body.isPending || body.isError) {
     return <QueryStatus isError={body.isError} error={body.error} />
   }
   const { calories, protein, water, strength_score: score, relative_strength: strength, missing } = body.data
   const units = settings.data?.body_units ?? 'imperial'
+  const best = calendar.data ? bestDay(calendar.data) : null
 
   return (
     <>
@@ -47,6 +50,24 @@ export function InsightsPage() {
             </span>
           </span>
         </div>
+      )}
+
+      {/* The day with the most PRs; opens that day on the calendar. */}
+      {best && (
+        <Link className={styles.bestDay} to={`/calendar?day=${best.date}`}>
+          <span className={styles.bestDayText}>
+            <span className={styles.muted}>Best day</span>
+            <strong>{formatLongDate(best.date)}</strong>
+          </span>
+          <span className={styles.ratioColumn}>
+            <span className={styles.ratio}>
+              {best.pr_count} {best.pr_count === 1 ? 'PR' : 'PRs'}
+            </span>
+            <span className={styles.strengthDetail}>
+              {best.set_count} {best.set_count === 1 ? 'set' : 'sets'}
+            </span>
+          </span>
+        </Link>
       )}
 
       {(calories || protein || water) && (

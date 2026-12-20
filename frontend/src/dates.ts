@@ -25,9 +25,14 @@ export function startOfWeek(date: Date): Date {
   return addDays(date, -daysSinceSunday)
 }
 
-// Today's weekday with Monday = 0 ... Sunday = 6, matching the weekly split.
-// (JavaScript's getDay() counts from Sunday = 0.) Like todayIsoDate(), this
-// reads the clock, so a page open past midnight updates on its next re-render.
+// A date's weekday with Monday = 0 ... Sunday = 6, matching the weekly split.
+// (JavaScript's getDay() counts from Sunday = 0.)
+export function weekdayOf(date: Date): number {
+  return (date.getDay() + 6) % 7
+}
+
+// Today's weekday, Monday = 0. Like todayIsoDate(), this reads the clock, so a
+// page open past midnight updates on its next re-render.
 export function currentWeekday(): number {
-  return (new Date().getDay() + 6) % 7
+  return weekdayOf(new Date())
 }

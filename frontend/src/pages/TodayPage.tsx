@@ -49,7 +49,6 @@ export function TodayPage() {
         <>
           <div className={styles.tabs} role="group" aria-label="Muscle groups" data-no-swipe>
             {data.groups.map((group) => {
-              const { done, total } = progress(group)
               const isSelected = group.id === selected.id
               return (
                 <button
@@ -61,9 +60,6 @@ export function TodayPage() {
                   onClick={() => setSearchParams({ group: String(group.id) }, { replace: true })}
                 >
                   {group.name}
-                  {total > 0 && (
-                    <span className={styles.tabCount}>{done >= total ? '✓' : `${done}/${total}`}</span>
-                  )}
                 </button>
               )
             })}
@@ -97,22 +93,27 @@ function selectedGroup(data: TodayResponse, requestedId: number): TodayGroup | n
 
 function GroupSection({ group }: { group: TodayGroup }) {
   const [showAll, setShowAll] = useState(false)
+  // Your usual lifts, behind "Show all" the rest. With no usual lifts (nothing
+  // trained here in the last 6 weeks), the rest show straight away instead.
+  const shown = group.lifts.length > 0 ? group.lifts : group.other_lifts
+  const more = group.lifts.length > 0 ? group.other_lifts : []
 
   return (
     <section className={styles.group} aria-label={group.name}>
-      {group.lifts.length === 0 && (
-        <p className={styles.empty}>Nothing logged here in the last 6 weeks.</p>
+      {shown.length === 0 && (
+        <p className={styles.empty}>
+          No lifts in {group.name} yet. <Link to={`/muscle-groups/${group.id}`}>Add one</Link>
+        </p>
       )}
       <div className={styles.cards}>
-        {group.lifts.map((lift) => (
+        {shown.map((lift) => (
           <TodayLiftCard key={lift.id} lift={lift} groupId={group.id} />
         ))}
-        {showAll &&
-          group.other_lifts.map((lift) => <TodayLiftCard key={lift.id} lift={lift} groupId={group.id} />)}
+        {showAll && more.map((lift) => <TodayLiftCard key={lift.id} lift={lift} groupId={group.id} />)}
       </div>
-      {group.other_lifts.length > 0 && (
+      {more.length > 0 && (
         <button type="button" className={styles.showAll} onClick={() => setShowAll(!showAll)}>
-          {showAll ? 'Show fewer' : `Show all (${group.other_lifts.length} more)`}
+          {showAll ? 'Show fewer' : `Show all (${more.length} more)`}
         </button>
       )}
     </section>

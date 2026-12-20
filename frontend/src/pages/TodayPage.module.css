@@ -34,13 +34,6 @@
   color: var(--on-accent);
 }
 
-/* "1/2", or a tick when the group is done */
-.tabCount {
-  font-size: 0.8rem;
-  font-weight: 600;
-  opacity: 0.75;
-}
-
 .flash,
 .flashRecord {
   margin: 0 0 16px;

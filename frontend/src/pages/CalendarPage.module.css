@@ -3,8 +3,39 @@
   font-size: 1.5rem;
 }
 
-.totals {
-  margin: 0 0 16px;
+/* Streak: two numbers, each with its label underneath */
+.streak {
+  display: flex;
+  gap: 28px;
+  margin: 6px 0 16px;
+}
+
+.streak div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.streak dt {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.streak dd {
+  margin: 0;
+  color: var(--accent);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Same height as the streak, so the grid doesn't jump when it loads */
+.streakPlaceholder {
+  height: 66px;
+}
+
+.streakHint {
+  margin: 6px 0 16px;
   color: var(--text-muted);
 }
 

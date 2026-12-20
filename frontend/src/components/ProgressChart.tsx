@@ -41,18 +41,17 @@ export function ProgressChart({ points, unit }: ProgressChartProps) {
     .map((point, i) => `${i === 0 ? 'M' : 'L'}${x(times[i]).toFixed(1)},${y(point.value).toFixed(1)}`)
     .join(' ')
 
-  const isPlates = unit === 'plates'
   const current = points[selected]
 
   return (
     <figure className={styles.chart}>
       <figcaption className={styles.caption}>
-        <span className={styles.metric}>{isPlates ? 'Heaviest' : 'Est. 1RM'}</span>
+        <span className={styles.metric}>Est. 1RM</span>
         <span>
           <span className={styles.captionDate}>{formatDate(current.date)}</span>
           {formatWeight(current.weight_value, unit)} ×{' '}
           {formatReps(current.reps, current.approximate)}
-          {!isPlates && <strong> → {current.value}</strong>}
+          <strong> → {current.value}</strong>
         </span>
       </figcaption>
 

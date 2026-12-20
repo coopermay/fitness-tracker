@@ -155,7 +155,7 @@ Only the fields you **send** are changed. For sets, nullable fields (`machine_id
 | `GET /auth/me` | `useMe` | `AuthGate` (every page; every 3 s while waiting), Settings (Account) |
 | `GET /auth/approvals/{token}` | `useApproval` | Approve page |
 | `POST /auth/approvals/{token}` | `useDecideApproval` | Approve page |
-| `GET /muscle-groups` | `useMuscleGroups` | Home, muscle group page, lift page (back label), Settings |
+| `GET /muscle-groups` | `useMuscleGroups` | Home, muscle group page, lift page (back label), Settings, Calendar (streak) |
 | `POST /muscle-groups` | `useCreateMuscleGroup` | Settings |
 | `PATCH /muscle-groups/{id}` | `useUpdateMuscleGroup` | Muscle group page (Edit) |
 | `GET /lifts?muscle_group_id=` | `useLifts` | Muscle group page |
@@ -169,8 +169,8 @@ Only the fields you **send** are changed. For sets, nullable fields (`machine_id
 | `POST /sets` | `useCreateSet` | Log set page |
 | `PATCH /sets/{id}` | `useUpdateSet` | Edit set page |
 | `DELETE /sets/{id}` | `useDeleteSet` | Edit set page |
-| `GET /calendar` | `useCalendar` | Calendar |
-| `GET /split` | `useSplit` | Home, Settings |
+| `GET /calendar` | `useCalendar` | Calendar, Insights (Best day) |
+| `GET /split` | `useSplit` | Home, Settings, Calendar (streak) |
 | `PUT /split` | `useUpdateSplit` | Settings (Save split) |
 | `GET /insights` | `useInsights` | Muscle group page (plateau) |
 | `GET /today` | `useToday` | Today |

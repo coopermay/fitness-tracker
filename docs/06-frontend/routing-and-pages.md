@@ -131,11 +131,12 @@ The handlers are spread onto the page wrapper on every page.
 
 Numbers worked out from your body stats and your lifts. (Not to be confused with the backend's [`GET /api/insights`](../05-api/calendar-split-insights.md#insights), which only returns plateau flags for the muscle group page; this page uses [`GET /body`](../05-api/body.md).)
 
-**Data:** `useBody(todayIsoDate())`, `useSettings()` (units and sex), `useStrengthStandards()` (the guide).
+**Data:** `useBody(todayIsoDate())`, `useSettings()` (units and sex), `useStrengthStandards()` (the guide), `useCalendar()` (Best day).
 
 1. "Insights".
 2. **Setup prompt** (dashed card) while body stats are missing: "Add your sex, height… in Settings → Body stats to see everything here" (or "…your calories" when only the calorie inputs are missing), linking to `/settings/body`.
 3. **Strength score card** (accent border and tint): the 0–100 score in large type, the level ("Intermediate"), and "Strength score out of 100, from 3 graded lifts". Shown once a lift is graded.
+   - **Best day** card right after it (shown once you've set a PR, whether or not body stats are filled in): "Best day / Sunday, Oct 11" on the left, "**7 PRs** / 7 sets" on the right, from [`bestDay`](utilities.md#bestdaydays--calendarday--null) over the calendar data. It links to `/calendar?day=…`, which opens that day.
 4. **Your numbers:** a `<dl>` card with **Maintenance**, Cut (−500), Lean bulk (+300), **Protein**, and **Water** ("90 fl oz a day", with "105 fl oz on training days" as a smaller second line; litres on metric). `Stat` takes an optional `note` for that second line. (Age and resting calories were removed at the user's request.)
 5. **Relative strength:** lifts strongest first. Each row has two lines a side: on the left the name (with a level pill such as "Intermediate" for graded lifts) over the machine, which shortens with "…" if long; on the right the ratio ("1.26×") over the set it came from ("185 lbs × 6"). Rows link to the lift page, where the machine can be changed. The hint explains this, and asks for sex when grades need it.
 6. **Which lifts get a grade?**: an in-file `StandardsGuide`, built on a native `<details>`/`<summary>` (it opens and closes on tap without any React state). It explains the matching rule, then lists the barbell and dumbbell standards from `useStrengthStandards()`: each lift's name, the words its name needs (and the excluded variations), and the ratios for each level for your sex (both sexes if it isn't set). Each "Level N×" stays on one line.
@@ -154,8 +155,8 @@ The gym screen, one muscle group at a time: your usual lifts with your best set 
 **Layout:**
 1. "Today". (No date or summary line: the user found them cluttering.)
 2. A flash banner when you come back from logging (the same `LiftPageState` mechanism as the lift page: copied into state once, then cleared from history, keeping `location.search` so the selected tab survives).
-3. **Muscle group tabs:** a pill per group in today's split, with "*n*/*m*" done (or ✓ when all your usual lifts are done). The row scrolls sideways if needed and is marked `data-no-swipe`, so scrolling it doesn't change pages ([`useSwipe`](utilities.md#useswipets)).
-4. The selected group's `GroupSection`: a [`TodayLiftCard`](components.md#todayliftcard) per usual lift, and a dashed **Show all (*k* more)** toggle for `other_lifts`. It says so if nothing in the group was trained in the last 6 weeks. `key={group.id}` resets Show all when switching tabs.
+3. **Muscle group tabs:** a pill per group in today's split, just the name (the "*n*/*m*" counts and ✓ were removed at the user's request). The row scrolls sideways if needed and is marked `data-no-swipe`, so scrolling it doesn't change pages ([`useSwipe`](utilities.md#useswipets)).
+4. The selected group's `GroupSection`: a [`TodayLiftCard`](components.md#todayliftcard) per usual lift, and a dashed **Show all (*k* more)** toggle for `other_lifts`. If nothing in the group was trained in the last 6 weeks (no usual lifts), the other lifts show straight away, with no toggle; a group with no lifts at all says "No lifts in Chest yet." with an "Add one" link to the muscle group page. `key={group.id}` resets Show all when switching tabs.
 5. **Rest day** (no groups): "Rest day", "Next up: Back, Biceps on Saturday, Oct 17" (or a link to set up the split), and a "Browse muscle groups" link to Home.
 
 **Which tab is selected:** kept in the URL as `?group=<id>` (`useSearchParams`; tapping a pill uses `replace`, so tabs don't pile up history). The page remounts when you come back from logging a set, and local state would reset, but the URL survives the round trip: each card's Log set link carries `&group=<id>`, and the log page returns to `/today?group=<id>`. Without a valid `group` (e.g. from the tab bar), `selectedGroup` picks the first group you haven't finished, else the first.
@@ -306,7 +307,7 @@ Edit or delete an existing set. It's reached by tapping a row in a machine card'
 
 A GitHub-style activity heatmap turned vertical: one row per week (Sunday to Saturday), newest week at the top.
 
-**Data:** `useCalendar()`. **Local state:** `selectedDate: string | null`.
+**Data:** `useCalendar()`; `useSplit()` and `useMuscleGroups()` for the streak (it renders a same-height placeholder until they load, so the grid doesn't jump). **Local state:** `selectedDate: string | null`, starting from `?day=YYYY-MM-DD` when present (Insights' Best day links there and the day opens).
 
 **Derived values:**
 | Name | Computation |
@@ -315,10 +316,9 @@ A GitHub-style activity heatmap turned vertical: one row per week (Sunday to Sat
 | `maxSetCount` | the busiest day's `set_count` (0 if none) |
 | `earliest` | the last (oldest) day's date, since data is newest first |
 | `weeks` | `buildWeeks(todayIsoDate(), earliest)` (see [utilities](utilities.md#calendarts)) |
-| `totalSets`, `totalPrs` | sums over all days |
 
 **Rendering:**
-1. Heading "Calendar" and a summary: "156 sets and 152 PRs over 64 days" (singular for 1, thousands separators), or "Nothing logged yet. Each day you train fills in a square." when empty.
+1. Heading "Calendar", then `StreakStats` (in the same file): two accent numbers with labels underneath, "**6** planned days in a row" and "**12** best", from [`splitStreak`](utilities.md#splitstreaktraineddates-trainingweekdays-todayiso-firstiso--streak). Training weekdays are the split's days with at least one non-archived muscle group. With no split it shows "Set up your weekly split to track a streak." linking to `/settings/split`. (The old "156 sets and 152 PRs over 64 days" line was removed at the user's request.)
 2. A CSS grid with 8 columns: month label + Sun…Sat.
    - A header row: an empty corner, then the letters `S M T W T F S`.
    - Per week, a `<Fragment key={week.days[0]}>` with the month label cell and 7 cells. Days after today are empty `<span>`s. Other days are a `DaySquare` button.

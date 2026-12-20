@@ -190,7 +190,7 @@ One card per machine on the lift page.
    - an `EditItem` for real machines only (renaming a machine affects every lift that uses it).
 2. **Per unit:** a unit heading (only if the card has more than one unit), then:
    - `RecordLine` rows: **`185 lbs × 5`** in large text, the date muted and spaced 10px after it (`Sep 25`), and `1RM 216` on the right (hidden for plates),
-   - a `ProgressChart` if `progress.length >= 2`, keyed by `progress.length` so it resets to the newest point when a session is added.
+   - a `ProgressChart` if `progress.length >= 2` and the unit isn't plates, keyed by `progress.length` so it resets to the newest point when a session is added.
 3. A **"History (n)" / "Hide history"** toggle, and the `HistoryList` when open.
 
 **`RecordLine`** is a tiny component in the same file (only used here).
@@ -248,7 +248,7 @@ A hand-drawn SVG line chart of one unit's sessions on one machine.
 | Prop | Type | Meaning |
 | --- | --- | --- |
 | `points` | `ProgressPoint[]` | At least 2, oldest first |
-| `unit` | `WeightUnit` | `plates` switches the label to "Heaviest" and hides the 1RM arrow |
+| `unit` | `WeightUnit` | For formatting the set in the caption. Never `plates`: `MachineCard` doesn't chart plates (a plate count rarely changes, so it drew a flat line) |
 
 **State:** `selected` (index), starting at the newest point.
 

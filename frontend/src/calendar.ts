@@ -1,6 +1,7 @@
 // Turns calendar data into the rows of the grid: one row per week, newest first.
 
-import { addDays, parseIsoDate, startOfWeek, toIsoDate } from './dates'
+import type { CalendarDay } from './api/types'
+import { addDays, parseIsoDate, startOfWeek, toIsoDate, weekdayOf } from './dates'
 
 export interface CalendarWeek {
   // Seven "YYYY-MM-DD" dates, Sunday to Saturday; null for days after today.
@@ -47,4 +48,57 @@ export function heatLevel(setCount: number, maxSetCount: number): number {
     return 0
   }
   return Math.ceil((setCount / maxSetCount) * 4)
+}
+
+// The day you set the most PRs (ties: more sets, then the most recent).
+// Null until you've set a PR. `days` is newest first, as the API sends it.
+export function bestDay(days: CalendarDay[]): CalendarDay | null {
+  let best: CalendarDay | null = null
+  for (const day of days) {
+    const better =
+      best === null ||
+      day.pr_count > best.pr_count ||
+      (day.pr_count === best.pr_count && day.set_count > best.set_count)
+    if (day.pr_count > 0 && better) {
+      best = day
+    }
+  }
+  return best
+}
+
+export interface Streak {
+  current: number
+  best: number
+}
+
+// Planned training days hit in a row: walks every day from your first set to
+// today. A weekday with nothing in the split is a rest day and is skipped
+// (training on it doesn't count either). A planned day with no sets ends the
+// streak, except today, which isn't over yet.
+// shortcut: uses today's split for the whole history; store split changes if old weeks ever matter.
+export function splitStreak(
+  trainedDates: Set<string>,
+  trainingWeekdays: Set<number>, // Monday = 0
+  todayIso: string,
+  firstIso: string | null,
+): Streak {
+  let current = 0
+  let best = 0
+  if (firstIso === null || trainingWeekdays.size === 0) {
+    return { current, best }
+  }
+  const today = parseIsoDate(todayIso)
+  for (let day = parseIsoDate(firstIso); day <= today; day = addDays(day, 1)) {
+    if (!trainingWeekdays.has(weekdayOf(day))) {
+      continue
+    }
+    const iso = toIsoDate(day)
+    if (trainedDates.has(iso)) {
+      current += 1
+      best = Math.max(best, current)
+    } else if (iso !== todayIso) {
+      current = 0
+    }
+  }
+  return { current, best }
 }

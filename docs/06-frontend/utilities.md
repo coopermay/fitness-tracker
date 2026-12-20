@@ -46,9 +46,10 @@ Small, mostly pure helper modules at the top of [`frontend/src/`](../../frontend
 | `toIsoDate(date)` | `Date` → `"YYYY-MM-DD"` (local) | |
 | `addDays(date, n)` | New `Date` n days later (negative = earlier). Uses `setDate`, so daylight-saving changes are handled. | `addDays(sep25, 7)` → Oct 2 |
 | `startOfWeek(date)` | The Sunday on or before `date` (calendar weeks start on Sunday) | Thu Oct 1 → Sun Sep 27 |
-| `currentWeekday()` | Today as **Monday = 0 … Sunday = 6**, matching the split | Thursday → `3` |
+| `weekdayOf(date)` | A date's weekday as **Monday = 0 … Sunday = 6**, matching the split | Thu Oct 1 → `3` |
+| `currentWeekday()` | `weekdayOf(new Date())` | Thursday → `3` |
 
-JavaScript's `getDay()` counts from **Sunday = 0**, so `startOfWeek` just goes back `getDay()` days. The split numbers days differently (Monday = 0, as the API stores them), so `currentWeekday()` converts with `(getDay() + 6) % 7`. `currentWeekday()` lives here (rather than being written as `new Date()` inside `HomePage`) because the linter's `react(purity)` rule flags clock reads written directly in render.
+JavaScript's `getDay()` counts from **Sunday = 0**, so `startOfWeek` just goes back `getDay()` days. The split numbers days differently (Monday = 0, as the API stores them), so `weekdayOf()` converts with `(getDay() + 6) % 7`. `currentWeekday()` lives here (rather than being written as `new Date()` inside `HomePage`) because the linter's `react(purity)` rule flags clock reads written directly in render.
 
 ---
 
@@ -67,6 +68,17 @@ JavaScript's `getDay()` counts from **Sunday = 0**, so `startOfWeek` just goes b
 2. `weekCount = weeks between them + 1`, computed with `Math.round(ms / (7 days))`, so DST shifts don't produce off-by-one counts. (Checked: no sets on Dec 20, 2026 gives 4 rows from Nov 29; a first set on Aug 21 gives rows from Jul 26, the week of Aug 1.)
 3. For `i = 0 … weekCount - 1`, the week starting `thisWeek - 7i` days (**newest first**). Each day is its ISO string, or `null` if after today.
 4. **Month label:** the month of the row's **latest visible day**, shown only when it differs from the row above. The top row is labelled with the current month, and each month's label sits at its newest week.
+
+### `bestDay(days) → CalendarDay | null`
+The day with the most PRs; ties go to more sets, then to the most recent (the API sends days newest first, and only a strictly better day replaces the current pick). `null` until there's a PR. Used by Insights' Best day card.
+
+### `splitStreak(trainedDates, trainingWeekdays, todayIso, firstIso) → Streak`
+Planned training days hit in a row, and the best run (`{current, best}`). Walks every day from the first set to today:
+- a weekday not in `trainingWeekdays` (a rest day) is skipped, so training on it neither counts nor breaks anything,
+- a planned day with a set adds one,
+- a planned day without one resets the run to 0, **except today**, which isn't over yet.
+
+No split or no sets gives `{0, 0}`. It uses today's split for the whole history (marked as a `shortcut:` in the code; the app doesn't keep old splits). Checked cases: all hit → 3/3; an extra Tuesday session → still counts only planned days; a missed Wednesday → resets; today not yet trained → unchanged; 3 in a row then a miss then 1 → current 1, best 3.
 
 ### `heatLevel(setCount, maxSetCount) → 0..4`
 ```ts

@@ -58,7 +58,9 @@ export function MachineCard({ group }: MachineCardProps) {
           </ul>
           {/* A line needs at least two sessions. The key resets the selected
               point to the newest one whenever a session is added. */}
-          {unitRecords.progress.length >= 2 && (
+          {/* No chart for plates: a plate count rarely changes, so it drew a
+              flat line while the reps went up. */}
+          {unitRecords.weight_unit !== 'plates' && unitRecords.progress.length >= 2 && (
             <ProgressChart
               key={unitRecords.progress.length}
               points={unitRecords.progress}

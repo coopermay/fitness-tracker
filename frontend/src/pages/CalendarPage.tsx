@@ -1,7 +1,8 @@
 import { Fragment, useState } from 'react'
-import { useCalendar } from '../api/queries'
+import { Link, useSearchParams } from 'react-router'
+import { useCalendar, useMuscleGroups, useSplit } from '../api/queries'
 import type { CalendarDay } from '../api/types'
-import { buildWeeks, heatLevel } from '../calendar'
+import { buildWeeks, heatLevel, splitStreak } from '../calendar'
 import { DayDetails } from '../components/DayDetails'
 import { QueryStatus } from '../components/QueryStatus'
 import { formatDate, todayIsoDate } from '../format'
@@ -13,7 +14,9 @@ const WEEKDAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
 // week (newest at the top), Sunday to Saturday across. Brighter = more sets.
 export function CalendarPage() {
   const calendar = useCalendar()
-  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  // ?day=YYYY-MM-DD opens that day (Insights' "Best day" links here).
+  const [searchParams] = useSearchParams()
+  const [selectedDate, setSelectedDate] = useState<string | null>(searchParams.get('day'))
 
   if (calendar.isPending || calendar.isError) {
     return <QueryStatus isError={calendar.isError} error={calendar.error} />
@@ -26,9 +29,6 @@ export function CalendarPage() {
   const earliest = calendar.data.at(-1)?.date ?? null // data is newest first
   const weeks = buildWeeks(today, earliest)
 
-  const totalSets = calendar.data.reduce((sum, day) => sum + day.set_count, 0)
-  const totalPrs = calendar.data.reduce((sum, day) => sum + day.pr_count, 0)
-
   function toggle(date: string) {
     setSelectedDate(date === selectedDate ? null : date)
   }
@@ -36,11 +36,7 @@ export function CalendarPage() {
   return (
     <>
       <h1 className={styles.title}>Calendar</h1>
-      <p className={styles.totals}>
-        {calendar.data.length === 0
-          ? 'Nothing logged yet. Each day you train fills in a square.'
-          : `${count(totalSets, 'set')} and ${count(totalPrs, 'PR')} over ${count(calendar.data.length, 'day')}`}
-      </p>
+      <StreakStats days={calendar.data} today={today} first={earliest} />
 
       <div className={styles.grid}>
         {/* Header row: blank corner, then the weekday letters */}
@@ -124,7 +120,43 @@ function DaySquare({ date, day, level, isToday, isSelected, onClick }: DaySquare
   )
 }
 
-// count(1, 'set') -> "1 set", count(3, 'set') -> "3 sets"
-function count(n: number, noun: string): string {
-  return `${n.toLocaleString('en-US')} ${noun}${n === 1 ? '' : 's'}`
+// Planned training days hit in a row (see splitStreak in calendar.ts), and your best.
+function StreakStats({ days, today, first }: { days: CalendarDay[]; today: string; first: string | null }) {
+  const split = useSplit()
+  const muscleGroups = useMuscleGroups()
+  if (!split.data || !muscleGroups.data) {
+    return <div className={styles.streakPlaceholder} />
+  }
+
+  // Weekdays with at least one (non-archived) muscle group are training days.
+  const visible = new Set(muscleGroups.data.map((group) => group.id))
+  const trainingWeekdays = new Set(
+    split.data.days
+      .filter((day) => day.muscle_group_ids.some((id) => visible.has(id)))
+      .map((day) => day.weekday),
+  )
+  if (trainingWeekdays.size === 0) {
+    return (
+      <p className={styles.streakHint}>
+        Set up your <Link to="/settings/split">weekly split</Link> to track a streak.
+      </p>
+    )
+  }
+
+  const trained = new Set(days.map((day) => day.date))
+  const { current, best } = splitStreak(trained, trainingWeekdays, today, first)
+  return (
+    // In each pair the number (dd) is shown above its label (dt) with CSS;
+    // a <dl> needs the dt first in the markup.
+    <dl className={styles.streak}>
+      <div>
+        <dt>{current === 1 ? 'planned day in a row' : 'planned days in a row'}</dt>
+        <dd>{current}</dd>
+      </div>
+      <div>
+        <dt>best</dt>
+        <dd>{best}</dd>
+      </div>
+    </dl>
+  )
 }
