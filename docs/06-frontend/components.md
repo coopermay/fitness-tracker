@@ -14,6 +14,7 @@ Every reusable component in [`frontend/src/components/`](../../frontend/src/comp
 | [HistoryList](#historylist) | Every set on a machine, each linking to edit | MachineCard |
 | [MachineCard](#machinecard) | One machine's records, chart and history | LiftPage |
 | [MachineCombobox](#machinecombobox) | Type-to-filter machine picker with "Add “name”" | SetForm |
+| [MuscleMap](#musclemap) | The whole body, each muscle shaded by its sets in the last 7 days, plus a row per muscle group | InsightsPage |
 | [ProgressChart](#progresschart) | Hand-drawn SVG line chart of est. 1RM per session | MachineCard |
 | [QueryStatus](#querystatus) | "Loading…" / "Couldn't load: …" | Most pages |
 | [SetForm](#setform) | The set form (log and edit) | LogSetPage, EditSetPage |
@@ -93,7 +94,7 @@ Renders a React Router `Link`: an inline SVG chevron (`M15 5l-7 7 7 7`) followed
 
 An anatomical figure, zoomed onto one muscle group, which is drawn in `--accent` while the rest of the body is `--figure` grey (hair a little fainter). The drawings are male and female, front and back, with every muscle a separate set of paths (`bodyArt/figures.ts`, adapted from react-native-body-highlighter, MIT; see [Design decisions → 44](../01-overview/design-decisions.md#44-home-rows-with-anatomical-figures)).
 
-**What each region shows** (`LOOKS`):
+**What each region shows** (the view and zoom are `LOOKS` in this file; the lit parts are `REGION_PARTS` in [`bodyRegions.ts`](utilities.md#bodyregionsts), shared with [MuscleMap](#musclemap)):
 
 | Region | View | Lit | Zoom centred on |
 | --- | --- | --- | --- |
@@ -107,7 +108,7 @@ An anatomical figure, zoomed onto one muscle group, which is drawn in `--accent`
 | `glutes` | back | glutes | glutes |
 | `hamstrings` | back | hamstrings | hamstrings |
 | `calves` | back | calves | calves |
-| `legs` | front | quads, inner thighs, shins, calves | quads and calves, **zoomed out** (`height: 600`) so the whole leg shows |
+| `legs` | front | quads, inner thighs, shins, calves (and, on a back view, hamstrings and glutes) | quads and calves, **zoomed out** (`height: 600`) so the whole leg shows |
 | `null` | front | nothing | chest and abs (the torso) |
 
 **The zoom.** Each part in the data carries its bounding box, so no measuring happens on screen. The component unions the boxes of the `focus` parts and centres a window on them that's `ZOOM_HEIGHT` (400 of the body's 1448 units) tall, the same for every row so they look like a set. The `viewBox` is four times wider than tall, with `preserveAspectRatio="xMidYMid slice"`: the height fits the box the CSS gives the SVG exactly, and the extra width is cut off evenly on both sides of the muscle. So the figure fills its box at any row width without knowing it.
@@ -203,6 +204,33 @@ One card per machine on the lift page.
 3. A **"History (n)" / "Hide history"** toggle as the card's footer (it runs edge to edge, so the whole bottom strip is the button), and the `HistoryList` under it when open.
 
 **`RecordLine`** is a tiny component in the same file (only used here).
+
+---
+
+## MuscleMap
+
+**File:** [`components/MuscleMap.tsx`](../../frontend/src/components/MuscleMap.tsx)
+
+The "Last 7 days" card on Insights: the body from the front and from the back, each muscle shaded by how many sets it got, then a row per muscle group.
+
+| Prop | Type | Meaning |
+| --- | --- | --- |
+| `muscleGroups` | `MuscleGroup[]` | The groups on Home (not archived), in Home order |
+| `sets` | `MuscleGroupSets[]` | `muscle_group_sets` from [`GET /insights`](../05-api/calendar-split-insights.md#insights); a group missing from it has 0 sets |
+| `sex` | `Sex \| null` | Which body to draw; `null` draws the male one |
+
+**From groups to muscles:**
+1. Each group's name becomes a region ([`regionForMuscleGroup`](utilities.md#bodyregionsts)), and the region's parts of the drawing come from `REGION_PARTS`.
+2. Every part gets the group's `last_7_days`. Two groups can share a part ("Legs" and "Glutes" both cover the glutes): their sets **add up**.
+3. A part's shade is [`heatLevel`](utilities.md#heatlevelsetcount-maxsetcount--04)`(sets, busiest part)`, 0 to 4, as on the calendar. Level 0 and every part no group covers (head, hands, knees…) stay `--figure` grey.
+
+**Drawing:** both figures are drawn whole. The `viewBox` is the box around all of a figure's parts ([`boundingBox`](../../frontend/src/bodyArt/figures.ts)), and the CSS sets only the width (38% of the card, at most 132px), so two fit side by side on a 320px phone and the height follows the drawing's shape.
+
+**Tapping a muscle** opens its muscle group (`useNavigate`). When two groups share the part, it opens the more specific one, the one whose region covers fewer parts: "Glutes" rather than "Legs". The figures are `aria-hidden`, because the rows say the same in words and are ordinary links.
+
+**Rows:** the group's name, then on the right the change on the 7 days before, as a drawn arrow and the difference (a green up arrow and "1", or a red down arrow and "4"; left out when the two counts are equal), and the count ("3 sets", "1 set"; muted when 0). The arrow is an SVG with `role="img"` and an `aria-label` of "up" or "down", so it isn't colour alone that carries the meaning. The count comes first in the page's text, and CSS grid placement puts it in the right-hand column so the numbers line up. Each row links to `/muscle-groups/:id`.
+
+**Limit:** a lift belongs to one muscle group, so Bench shades the chest and not the triceps.
 
 ---
 
@@ -417,7 +445,7 @@ Renders an `<article>` card:
   - **Best:** your best set and its date: "175 lbs × 8 on Oct 2" (no PR badge).
   - **Goal:** in accent colour, "175 lbs × 9", or "180 lbs × 6 up from 175 lbs" when moving up (the best set's weight).
 - With no best: "Not logged yet.", or "First time on this machine." if you've logged on a new machine today.
-- A full-width **Log set** button → `/lifts/:id/log?from=today&group=:groupId`.
+- A full-width **Log set** button → `/lifts/:id/log?from=today&group=:groupId&weight=…&reps=…`. The last two are the goal (left out when there's none), so the form opens with the goal typed in; see [LogSetPage](routing-and-pages.md#logsetpage).
 
 Today's sets are listed by the in-file `SetList`, one per line ("185 lbs × 6" with a **PR** badge). PR badges use the same fixed green as the calendar. The goal and the muted notes ("on Oct 2", "up from 175 lbs") are `nowrap`, with the space between them outside, so on a narrow phone a note moves to the next line whole instead of splitting.
 

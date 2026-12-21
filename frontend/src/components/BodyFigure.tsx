@@ -1,6 +1,6 @@
 import type { Sex } from '../api/types'
-import { FIGURES, type FigurePart } from '../bodyArt/figures'
-import type { BodyRegion } from '../bodyRegions'
+import { boundingBox, FIGURES } from '../bodyArt/figures'
+import { REGION_PARTS, type BodyRegion } from '../bodyRegions'
 import styles from './BodyFigure.module.css'
 
 interface BodyFigureProps {
@@ -10,7 +10,6 @@ interface BodyFigureProps {
 
 interface Look {
   view: 'front' | 'back'
-  lit: string[] // parts drawn in the accent colour
   focus: string[] // parts the zoom is centred on
   height?: number // how much of the body's height (1448 units) shows; default ZOOM_HEIGHT
 }
@@ -19,36 +18,33 @@ interface Look {
 // body's height, enough to see the muscle and a little around it.
 const ZOOM_HEIGHT = 400
 
-// What each region lights up, and where the zoom goes. Back, triceps, glutes,
-// hamstrings and calves are seen from behind.
+// Which drawing each region uses and where the zoom goes. (The parts it lights
+// up are REGION_PARTS in bodyRegions.ts.) Back, triceps, glutes, hamstrings and
+// calves are seen from behind.
 const LOOKS: Record<BodyRegion, Look> = {
-  chest: { view: 'front', lit: ['chest'], focus: ['chest'] },
-  back: { view: 'back', lit: ['trapezius', 'upper-back', 'lower-back'], focus: ['upper-back'] },
-  shoulders: { view: 'front', lit: ['deltoids'], focus: ['deltoids'] },
-  biceps: { view: 'front', lit: ['biceps'], focus: ['biceps'] },
-  triceps: { view: 'back', lit: ['triceps'], focus: ['triceps'] },
-  forearms: { view: 'front', lit: ['forearm'], focus: ['forearm'] },
-  abs: { view: 'front', lit: ['abs', 'obliques'], focus: ['abs'] },
-  glutes: { view: 'back', lit: ['gluteal'], focus: ['gluteal'] },
-  hamstrings: { view: 'back', lit: ['hamstring'], focus: ['hamstring'] },
-  calves: { view: 'back', lit: ['calves'], focus: ['calves'] },
+  chest: { view: 'front', focus: ['chest'] },
+  back: { view: 'back', focus: ['upper-back'] },
+  shoulders: { view: 'front', focus: ['deltoids'] },
+  biceps: { view: 'front', focus: ['biceps'] },
+  triceps: { view: 'back', focus: ['triceps'] },
+  forearms: { view: 'front', focus: ['forearm'] },
+  abs: { view: 'front', focus: ['abs'] },
+  glutes: { view: 'back', focus: ['gluteal'] },
+  hamstrings: { view: 'back', focus: ['hamstring'] },
+  calves: { view: 'back', focus: ['calves'] },
   // Zoomed out further than the rest, so the whole leg shows, thighs to calves.
-  legs: {
-    view: 'front',
-    lit: ['quadriceps', 'adductors', 'tibialis', 'calves'],
-    focus: ['quadriceps', 'calves'],
-    height: 600,
-  },
+  legs: { view: 'front', focus: ['quadriceps', 'calves'], height: 600 },
 }
 
 // A group the app doesn't recognise (e.g. "Cardio"): the torso, nothing lit.
-const NO_REGION: Look = { view: 'front', lit: [], focus: ['chest', 'abs'] }
+const NO_REGION: Look = { view: 'front', focus: ['chest', 'abs'] }
 
 // An anatomical figure zoomed onto one muscle group, which is lit in the accent
 // colour. It fills whatever box the CSS gives it: the zoom fits the box's
 // height and the sides are cropped evenly around the muscle.
 export function BodyFigure({ region, sex }: BodyFigureProps) {
   const look = region ? LOOKS[region] : NO_REGION
+  const lit = region ? REGION_PARTS[region] : [] // the parts drawn in the accent colour
   const parts = FIGURES[`${sex === 'female' ? 'female' : 'male'}-${look.view}`]
 
   const [x1, y1, x2, y2] = boundingBox(parts.filter((part) => look.focus.includes(part.slug)))
@@ -62,26 +58,16 @@ export function BodyFigure({ region, sex }: BodyFigureProps) {
     <svg className={styles.figure} viewBox={viewBox} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       {parts.flatMap((part) =>
         part.paths.map((d, i) => (
-          <path key={`${part.slug}-${i}`} d={d} className={partClass(part.slug, look)} />
+          <path key={`${part.slug}-${i}`} d={d} className={partClass(part.slug, lit)} />
         )),
       )}
     </svg>
   )
 }
 
-function partClass(slug: string, look: Look): string {
-  if (look.lit.includes(slug)) {
+function partClass(slug: string, lit: string[]): string {
+  if (lit.includes(slug)) {
     return styles.lit
   }
   return slug === 'hair' ? styles.hair : styles.part
-}
-
-// The box around several parts: [left, top, right, bottom].
-function boundingBox(parts: FigurePart[]): [number, number, number, number] {
-  return [
-    Math.min(...parts.map((part) => part.box[0])),
-    Math.min(...parts.map((part) => part.box[1])),
-    Math.max(...parts.map((part) => part.box[2])),
-    Math.max(...parts.map((part) => part.box[3])),
-  ]
 }

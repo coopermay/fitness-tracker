@@ -1,0 +1,126 @@
+.card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* The body from the front and from the back, side by side */
+.figures {
+  display: flex;
+  justify-content: center;
+  gap: 8%;
+  padding: 16px 16px 12px;
+}
+
+/* Only the width is set (a share of the card, so both fit on a narrow phone);
+   the height follows from the drawing's shape. */
+.figure {
+  width: 38%;
+  max-width: 132px;
+  height: auto;
+}
+
+.part,
+.level0 {
+  fill: var(--figure);
+}
+
+/* A shade apart from the body, so the head reads as a head */
+.hair {
+  fill: var(--figure);
+  opacity: 0.6;
+}
+
+/* A muscle you track: a tap opens its muscle group */
+.muscle {
+  cursor: pointer;
+}
+
+/* More sets, more of the accent colour; level 4 is your most-trained muscle */
+.level1 {
+  fill: color-mix(in srgb, var(--accent) 35%, var(--figure));
+}
+
+.level2 {
+  fill: color-mix(in srgb, var(--accent) 55%, var(--figure));
+}
+
+.level3 {
+  fill: color-mix(in srgb, var(--accent) 78%, var(--figure));
+}
+
+.level4 {
+  fill: var(--accent);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.rows li + li {
+  border-top: 1px solid var(--border);
+}
+
+/* Name, then the change (an arrow and a number) and "9 sets" on the right,
+   with the counts lined up */
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto 4.5em;
+  align-items: center;
+  column-gap: 12px;
+  min-height: var(--tap-size);
+  padding: 0 14px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.row:active {
+  background: var(--surface-pressed);
+}
+
+.name {
+  font-weight: 600;
+}
+
+/* The count comes before the change in the page's text, but sits to its right */
+.count,
+.none {
+  grid-row: 1;
+  grid-column: 3;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.count {
+  font-weight: 600;
+}
+
+.none {
+  color: var(--text-muted);
+}
+
+/* More sets than the 7 days before: green and an up arrow. Fewer: red, down. */
+.up,
+.down {
+  display: inline-flex;
+  grid-row: 1;
+  grid-column: 2;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.up {
+  color: var(--ok);
+}
+
+.down {
+  color: var(--error);
+}

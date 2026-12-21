@@ -1,7 +1,15 @@
 import { Link } from 'react-router'
-import { useBody, useCalendar, useSettings, useStrengthStandards } from '../api/queries'
+import {
+  useBody,
+  useCalendar,
+  useInsights,
+  useMuscleGroups,
+  useSettings,
+  useStrengthStandards,
+} from '../api/queries'
 import type { BodyUnits, Sex, StandardGuide } from '../api/types'
 import { bestDay } from '../calendar'
+import { MuscleMap } from '../components/MuscleMap'
 import { QueryStatus } from '../components/QueryStatus'
 import { formatLongDate, formatWeight, todayIsoDate } from '../format'
 import styles from './InsightsPage.module.css'
@@ -16,9 +24,13 @@ function formatWater(ml: number, units: BodyUnits): string {
 // The far-left tab: numbers worked out from your body stats (entered in
 // Settings → Body stats) and your lifts.
 export function InsightsPage() {
-  const body = useBody(todayIsoDate())
-  const settings = useSettings() // for the water units
+  const today = todayIsoDate()
+  const body = useBody(today)
+  const settings = useSettings() // for the water units, and which body to draw
   const calendar = useCalendar() // for your best day
+  // For the muscle map: sets per muscle group, and the groups themselves.
+  const insights = useInsights(today)
+  const muscleGroups = useMuscleGroups()
 
   if (body.isPending || body.isError) {
     return <QueryStatus isError={body.isError} error={body.error} />
@@ -72,6 +84,20 @@ export function InsightsPage() {
           </Link>
         )}
       </div>
+
+      {insights.data && muscleGroups.data && muscleGroups.data.length > 0 && (
+        <>
+          <h2 className={styles.sectionLabel}>Last 7 days</h2>
+          <p className={styles.hint}>
+            Sets per muscle group, compared with the 7 days before. Brighter muscles got more sets.
+          </p>
+          <MuscleMap
+            muscleGroups={muscleGroups.data}
+            sets={insights.data.muscle_group_sets}
+            sex={settings.data?.sex ?? null}
+          />
+        </>
+      )}
 
       {(calories || protein || water) && (
         <>

@@ -13,8 +13,9 @@ export function LogSetPage() {
   // useNavigate gives a function for changing pages from code (e.g. after saving).
   const navigate = useNavigate()
   // ?from=today (the Today page's "Log set") sends you back there afterwards,
-  // to the same muscle group tab (&group=3). useSearchParams reads the part of
-  // the URL after "?".
+  // to the same muscle group tab (&group=3). It also passes the goal
+  // (&weight=240&reps=10), which the form starts from. useSearchParams reads
+  // the part of the URL after "?".
   const [searchParams] = useSearchParams()
   const group = searchParams.get('group')
   const returnTo =
@@ -37,9 +38,9 @@ export function LogSetPage() {
   const machine = records.data.machine_groups[0]?.machine ?? null
   const initialValues: SetFormValues = {
     machine,
-    weight: '',
+    weight: searchParams.get('weight') ?? '',
     unit: lastUnitFor(records.data, machine?.id ?? null) ?? defaultUnit,
-    reps: '',
+    reps: searchParams.get('reps') ?? '',
     approximate: false,
     performedOn: todayIsoDate(),
     notes: '',

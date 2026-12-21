@@ -196,8 +196,15 @@ export interface Split {
 
 // --- GET /insights ---
 
+export interface MuscleGroupSets {
+  muscle_group_id: number
+  last_7_days: number // sets dated in the 7 days up to and including today
+  previous_7_days: number // sets dated in the 7 days before those
+}
+
 export interface Insights {
   plateaued_lift_ids: number[] // trained in the last 3 weeks, no PR in that time
+  muscle_group_sets: MuscleGroupSets[] // only groups with a set in the last 14 days
 }
 
 // --- GET /today ---

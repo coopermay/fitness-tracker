@@ -8,7 +8,7 @@ The business rules of Lift Tracker live in eight modules. Apart from two small e
 | [`metadata.py`](#metadatapy) | Shared list / create / rename / archive behaviour for gyms, muscle groups, lifts, machines |
 | [`records.py`](#recordspy) | Records per weight, recency order, Epley est. 1RM, the best set, progress points, "new best" check |
 | [`calendar.py`](#calendarpy) | Which sets were PRs (history replay), per-day activity |
-| [`insights.py`](#insightspy) | Plateaued lifts |
+| [`insights.py`](#insightspy) | Plateaued lifts; sets per muscle group for the last two weeks |
 | [`today.py`](#todaypy) | The Today page: usual lifts, last session, targets (double progression) |
 | [`body.py`](#bodypy) | Age, calorie targets, protein and water, relative strength (which machine, which set), strength score |
 | [`standards.py`](#standardspy) | Strength standards: matching a lift to one, and grading a ratio |
@@ -215,6 +215,16 @@ A lift you haven't done in the last 21 days is never plateaued. Example (today =
 | Aug 1: 185 × 5 | no | yes | — |
 | Sep 20: 185 × 5 | yes | no (tie) | |
 | Sep 27: 185 × 4 | yes | no | **plateaued** |
+
+### `muscle_group_sets(sets, group_of_lift, today) -> list[MuscleGroupSets]`
+`WEEK_DAYS = 7`. `group_of_lift` maps every lift id (archived ones too) to its muscle group id.
+```text
+last 7 days   = [today - 6 days, today]
+the 7 before  = [today - 13 days, today - 7 days]
+for each dated set in either window: add 1 to its lift's muscle group, in that window
+return one entry per group that has a set in those 14 days, sorted by group id
+```
+Undated sets can't be placed, so they're skipped, as are sets dated after `today`. Example (today = Oct 1): Chest sets on Oct 1, Sep 25, Sep 24 and Sep 18 give `{last_7_days: 2, previous_7_days: 2}`; a set on Sep 17 is too old to count.
 
 ---
 

@@ -15,7 +15,7 @@ All routers are mounted under `/api` by [`main.py`](core-modules.md#mainpy).
 | [`settings.py`](#settingspy) | `/settings` | settings | GET, PATCH | — |
 | [`calendar.py`](#calendarpy) | `/calendar` | calendar | GET | `build_calendar` |
 | [`split.py`](#splitpy) | `/split` | split | GET, PUT | `get_or_404` |
-| [`insights.py`](#insightspy) | `/insights` | insights | GET | `plateaued_lift_ids` |
+| [`insights.py`](#insightspy) | `/insights` | insights | GET | `plateaued_lift_ids`, `muscle_group_sets` |
 | [`today.py`](#todaypy) | `/today` | today | GET | `build_today` |
 | [`body.py`](#bodypy) | `/body` | body | GET, GET standards | `build_body_stats`, `standards_guide` |
 
@@ -156,7 +156,7 @@ Weekday range (0–6) is validated by the `SplitDayBody` schema (`ge=0, le=6`) b
 
 | Handler | Route | Behaviour |
 | --- | --- | --- |
-| `get_insights(session, today: date \| None = None)` | `GET /insights` | `today = today or date.today()`. Loads the user's sets and returns `Insights(plateaued_lift_ids=plateaued_lift_ids(sets, today))`. |
+| `get_insights(session, today: date \| None = None)` | `GET /insights` | `today = today or date.today()`. Loads the user's sets and each of their lifts' muscle group (archived lifts too), and returns `Insights(plateaued_lift_ids=plateaued_lift_ids(sets, today), muscle_group_sets=muscle_group_sets(sets, group_of_lift, today))`. |
 
 The frontend always passes `today` from the phone. The server-date fallback exists for manual use (e.g. in `/docs`).
 

@@ -1,6 +1,6 @@
 # Testing
 
-How Lift Tracker is tested: the backend's automated pytest suite (160 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
+How Lift Tracker is tested: the backend's automated pytest suite (163 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
 
 ---
 
@@ -29,7 +29,7 @@ uv run pytest -k "plateau"                       # tests whose name matches
 uv run pytest -x                                 # stop at the first failure
 ```
 
-Expected output ends with `160 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
+Expected output ends with `163 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
 
 ---
 
@@ -234,15 +234,18 @@ Uses `TODAY = "2026-10-01"` (a Thursday), Chest (Bench, Fly, Dips) and Back (Row
 | `test_unknown_muscle_group_is_404_and_changes_nothing` | 404 and the previous split is intact |
 | `test_invalid_weekdays_are_rejected` | Weekday 7 → 422; a repeated weekday → 422 |
 
-### `test_insights.py` (4)
-Uses `TODAY = "2026-10-01"`, so the 3-week window is Sep 11 – Oct 1, with Bench and Fly under Chest.
+### `test_insights.py` (7)
+Uses `TODAY = "2026-10-01"`, so the 3-week window is Sep 11 – Oct 1, the last 7 days are Sep 25 – Oct 1 and the 7 before are Sep 18 – 24. Bench and Fly are under Chest, Row under Back.
 
 | Test | Checks |
 | --- | --- |
-| `test_lift_with_no_pr_in_last_3_weeks_is_plateaued` | Only non-PR sets in the window → plateaued (and the response has no other fields) |
+| `test_lift_with_no_pr_in_last_3_weeks_is_plateaued` | Only non-PR sets in the window → plateaued |
 | `test_a_pr_in_the_window_clears_the_plateau` | A PR in the window → not plateaued |
 | `test_window_starts_20_days_before_today` | A set on Sep 11 counts (flagged); one on Sep 10 is just outside (not flagged) |
 | `test_lifts_never_trained_are_not_plateaued` | No sets → empty list |
+| `test_sets_are_counted_per_muscle_group_in_both_weeks` | Sets on both edges of each window count in the right one; two lifts in one group add up; a second group gets its own entry |
+| `test_sets_outside_the_two_weeks_or_undated_are_not_counted` | 15 days back, after today, and undated → no entries |
+| `test_sets_on_an_archived_lift_still_count` | Archiving the lift doesn't drop its recent sets |
 
 ---
 

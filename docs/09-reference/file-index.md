@@ -90,7 +90,7 @@ When you add, rename or delete a file, update this page.
 | `app/metadata.py` | `get_or_404`, `list_items`, `create_or_restore`, `update_item` | [Domain logic](../04-backend/domain-logic.md#metadatapy) |
 | `app/records.py` | Epley, `recency_key`, records, progress points, `previous_best_reps` | [Domain logic](../04-backend/domain-logic.md#recordspy) |
 | `app/calendar.py` | `find_pr_set_ids`, `build_calendar` | [Domain logic](../04-backend/domain-logic.md#calendarpy) |
-| `app/insights.py` | `plateaued_lift_ids` | [Domain logic](../04-backend/domain-logic.md#insightspy) |
+| `app/insights.py` | `plateaued_lift_ids`, `muscle_group_sets` | [Domain logic](../04-backend/domain-logic.md#insightspy) |
 | `app/standards.py` | `STANDARDS`, `standard_for`, `grade`, `level_for_score`, `standards_guide` | [Domain logic](../04-backend/domain-logic.md#standardspy) |
 | `app/body.py` | `build_body_stats`, `bmr_mifflin_st_jeor`, `calorie_targets`, `protein_range`, `relative_strength`, `age_on` | [Domain logic](../04-backend/domain-logic.md#bodypy) |
 | `app/today.py` | `build_today`, `target_for`, `usual_lift_ids`, `weight_increment` | [Domain logic](../04-backend/domain-logic.md#todaypy) |
@@ -151,7 +151,7 @@ When you add, rename or delete a file, update this page.
 | `tests/test_today.py` | 14 | [Testing](../08-testing/testing.md#test_todaypy-14) |
 | `tests/test_calendar.py` | 6 | [Testing](../08-testing/testing.md#test_calendarpy-6) |
 | `tests/test_split.py` | 5 | [Testing](../08-testing/testing.md#test_splitpy-5) |
-| `tests/test_insights.py` | 4 | [Testing](../08-testing/testing.md#test_insightspy-4) |
+| `tests/test_insights.py` | 7 | [Testing](../08-testing/testing.md#test_insightspy-7) |
 
 ---
 
@@ -203,8 +203,8 @@ When you add, rename or delete a file, update this page.
 | `src/body.ts` | Height/weight unit conversions and formatting | [Utilities](../06-frontend/utilities.md#bodyts) |
 | `src/theme.ts` | Theme choices + `useTheme` (applies the theme to `<html>`) | [Utilities](../06-frontend/utilities.md#themets) |
 | `src/swipeBack.ts` | `SwipeBackContext`: where swiping right goes | [Utilities](../06-frontend/utilities.md#swipebackts) |
-| `src/bodyRegions.ts` | Muscle group name → body region | [Utilities](../06-frontend/utilities.md#bodyregionsts) |
-| `src/bodyArt/figures.ts` | The four anatomical drawings (male/female, front/back) as SVG paths with bounding boxes | [Components](../06-frontend/components.md#bodyfigure) |
+| `src/bodyRegions.ts` | Muscle group name → body region; each region's parts of the drawings | [Utilities](../06-frontend/utilities.md#bodyregionsts) |
+| `src/bodyArt/figures.ts` | The four anatomical drawings (male/female, front/back) as SVG paths with bounding boxes, and `boundingBox` | [Components](../06-frontend/components.md#bodyfigure) |
 | `src/bodyArt/LICENSE` | MIT license for the drawings (Hicham Elabbassi, react-native-body-highlighter) | [Design decisions](../01-overview/design-decisions.md#44-home-rows-with-anatomical-figures) |
 
 ### frontend/src/pages/
@@ -244,6 +244,7 @@ When you add, rename or delete a file, update this page.
 | `components/HistoryList.tsx` + `.module.css` | Set history rows | [Components](../06-frontend/components.md#historylist) |
 | `components/MachineCard.tsx` + `.module.css` | Per-machine card | [Components](../06-frontend/components.md#machinecard) |
 | `components/MachineCombobox.tsx` + `.module.css` | Machine picker | [Components](../06-frontend/components.md#machinecombobox) |
+| `components/MuscleMap.tsx` + `.module.css` | Body map of the last 7 days' sets, with a row per muscle group | [Components](../06-frontend/components.md#musclemap) |
 | `components/ProgressChart.tsx` + `.module.css` | SVG line chart | [Components](../06-frontend/components.md#progresschart) |
 | `components/QueryStatus.tsx` | Loading / error line | [Components](../06-frontend/components.md#querystatus) |
 | `components/SetForm.tsx` + `.module.css` | Set form | [Components](../06-frontend/components.md#setform) |

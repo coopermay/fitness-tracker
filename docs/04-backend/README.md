@@ -42,7 +42,7 @@ flowchart TD
         names["names.py<br/>clean_name, find_by_name"]
         records["records.py<br/>records, Epley, progress"]
         calendar["calendar.py<br/>PR replay, per-day activity"]
-        insights["insights.py<br/>plateau"]
+        insights["insights.py<br/>plateau, weekly sets"]
         today["today.py<br/>usual lifts, targets"]
         bodystats["body.py<br/>calories, protein, relative strength"]
     end

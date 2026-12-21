@@ -35,3 +35,21 @@ export function regionForMuscleGroup(name: string): BodyRegion | null {
   const match = KEYWORDS.find(([, words]) => words.some((word) => lower.includes(word)))
   return match ? match[0] : null
 }
+
+// The parts of the figure drawings (their `slug` in bodyArt/figures.ts) that
+// belong to each region. Some parts only exist on the front or the back
+// drawing; each drawing lights the ones it has.
+export const REGION_PARTS: Record<BodyRegion, string[]> = {
+  chest: ['chest'],
+  back: ['trapezius', 'upper-back', 'lower-back'],
+  shoulders: ['deltoids'],
+  biceps: ['biceps'],
+  triceps: ['triceps'],
+  forearms: ['forearm'],
+  abs: ['abs', 'obliques'],
+  glutes: ['gluteal'],
+  hamstrings: ['hamstring'],
+  calves: ['calves'],
+  // The whole lower body, front and back, for people who keep one "Legs" group.
+  legs: ['quadriceps', 'adductors', 'tibialis', 'calves', 'hamstring', 'gluteal'],
+}

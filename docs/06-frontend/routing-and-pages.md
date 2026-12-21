@@ -129,14 +129,15 @@ The handlers are spread onto the page wrapper on every page.
 
 **File:** [`pages/InsightsPage.tsx`](../../frontend/src/pages/InsightsPage.tsx) · **Route:** `/insights` (tab 0, far left) · **Styles:** `InsightsPage.module.css`
 
-Numbers worked out from your body stats and your lifts. (Not to be confused with the backend's [`GET /api/insights`](../05-api/calendar-split-insights.md#insights), which only returns plateau flags for the muscle group page; this page uses [`GET /body`](../05-api/body.md).)
+Numbers worked out from your body stats and your lifts. (Despite the name, most of it comes from [`GET /body`](../05-api/body.md); the backend's [`GET /api/insights`](../05-api/calendar-split-insights.md#insights) supplies only the sets per muscle group for the muscle map, and the plateau flags used on the muscle group page.)
 
-**Data:** `useBody(todayIsoDate())`, `useSettings()` (units and sex), `useStrengthStandards()` (the guide), `useCalendar()` (Best day).
+**Data:** `useBody(todayIsoDate())` (blocks), `useSettings()` (units and sex), `useStrengthStandards()` (the guide), `useCalendar()` (Best day), `useInsights(today)` and `useMuscleGroups()` (the muscle map).
 
 1. "Insights".
 2. **Setup prompt** (dashed card) while body stats are missing: "Add your sex, height… in Body stats to see everything here" (or "…your calories" when only the calorie inputs are missing), linking to `/settings/body`. The prompt, the score card and the Best day card sit in one `.cards` column with 12px between them, so the spacing is the same whichever of them show.
 3. **Strength score card** (accent border and tint): the 0–100 score in large type, the level ("Intermediate"), and "Strength score out of 100, from 3 graded lifts". Shown once a lift is graded.
    - **Best day** card right after it (shown once you've set a PR, whether or not body stats are filled in): "Best day / Sunday, Oct 11" on the left, "**7 PRs** / 7 sets" on the right, from [`bestDay`](utilities.md#bestdaydays--calendarday--null) over the calendar data. It links to `/calendar?day=…`, which opens that day.
+   - **Last 7 days** comes next: a heading, a one-line hint, and the [`MuscleMap`](components.md#musclemap) card (the body front and back with each muscle shaded by its sets, then a row per muscle group: the name, a green up or red down arrow with the change, and "3 sets"). It shows once the insights and muscle groups have loaded and there's at least one muscle group.
 4. **Your numbers:** a `<dl>` card with **Maintenance**, Cut (−500), Lean bulk (+300), **Protein**, and **Water** ("90 fl oz a day", with "105 fl oz on training days" as a smaller second line; litres on metric). `Stat` takes an optional `note` for that second line. (Age and resting calories were removed at the user's request.)
 5. **Relative strength:** lifts strongest first. Each row has two lines a side: on the left the name (with a level pill such as "Intermediate" for graded lifts) over the machine, which shortens with "…" if long; on the right the ratio ("1.26×") over the set it came from ("185 lbs × 6"). Rows link to the lift page, where the machine can be changed. The hint explains this, and asks for sex when grades need it.
 6. **Which lifts get a grade?**: an in-file `StandardsGuide`, built on a native `<details>`/`<summary>` (it opens and closes on tap without any React state). The summary row has a chevron that turns over while it's open (CSS only: `.guide[open] .guideSummary svg`); the browser's own triangle is hidden. It explains the matching rule, then lists the barbell and dumbbell standards from `useStrengthStandards()`: each lift's name, the words its name needs (and the excluded variations), and the ratios for each level for your sex (both sexes if it isn't set). Each "Level N×" stays on one line.
@@ -260,7 +261,7 @@ The form for logging a new set. It's a thin wrapper around [`SetForm`](component
 | --- | --- |
 | Machine | The machine of the **most recently used** group for this lift (`machine_groups[0].machine`), or none |
 | Unit | `lastUnitFor(records, machineId)` (the last unit used on that machine for this lift), else `settings.default_unit` |
-| Weight, reps | empty |
+| Weight, reps | empty, or the goal when coming from Today (below) |
 | Approximate | off |
 | Date | today (`todayIsoDate()`) |
 | Notes | empty |
@@ -268,6 +269,8 @@ The form for logging a new set. It's a thin wrapper around [`SetForm`](component
 `unitFollowsMachine` is **true**: picking another machine re-derives the unit.
 
 **Coming from Today:** the Today page links here with `?from=today&group=<id>`. `useSearchParams()` reads it, and `returnTo` becomes `/today?group=<id>` (back to the same muscle group tab) instead of `/lifts/:liftId`. It's used for both the redirect after saving and the form's Cancel (`cancelTo`). A URL parameter (rather than router state) survives a refresh.
+
+**Starting at the goal:** Today's link also carries the card's goal, `&weight=240&reps=10`, and the form's weight and reps start from them, so hitting the goal exactly takes one tap on Save and anything else is a small correction. The machine and unit need no parameters: Today's card and this form both use the machine and unit of the most recent set. A lift with no goal yet, and "Log set" on the lift page, still open blank.
 
 **On submit:** `createSet.mutateAsync({lift_id, ...fields})`. This waits for the cache refresh, so the page you return to is current when it appears. Then:
 ```ts

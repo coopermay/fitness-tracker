@@ -61,10 +61,10 @@ No "·" or "•" between pieces of text. Use words, commas, spacing or a second 
 | `--accent` | `--accent-l` | `--accent-d` | `--accent-d` | `--accent-d` | Primary buttons, links, active tab, highlights, chart line |
 | `--accent-tint` | derived | derived | derived | derived | Background of today's split tiles |
 | `--on-accent` | `--on-accent-l` | `--on-accent-d` | `--on-accent-d` | `--on-accent-d` | Text on accent buttons |
-| `--ok` | `#1a7f37` | `#3fb950` | same | same | Success colour ("Approved" on the approve page) |
+| `--ok` | `#1a7f37` | `#3fb950` | same | same | Success colour ("Approved" on the approve page; the up arrow on the muscle map) |
 | `--pr` / `--on-pr` | `#1a7f37` / `#ffffff` | same | same | same | A personal record: the "New best" banner and the PR badges. The same on every base, so the white text stays readable (dark-mode `--ok` is too light for white text) |
 | `--warn` | `#9a6700` | `#d29922` | same | same | Plateau pill |
-| `--error` | `#cf222e` | `#f85149` | same | same | Errors, Delete/Archive buttons |
+| `--error` | `#cf222e` | `#f85149` | same | same | Errors, Delete/Archive buttons, the down arrow on the muscle map |
 
 ### Accents
 
@@ -148,6 +148,7 @@ Every module and its classes. Shared patterns (segmented controls, title rows, b
 | `components/HistoryList.module.css` | `list`, `row`, `date`, `main`, `notes` | Row grid `6.5em 1fr auto` (the date column fits "Sep 25, 2026"); tabular numbers; `.row svg` sizes the chevron; notes on a second line |
 | `components/MachineCard.module.css` | `card`, `header`, `title`, `archived`, `lastDate`, `unitHeading`, `records`, `recordLine`, `recordMain`, `recordDate`, `oneRepMax`, `toggle` | `recordMain` is 1.25rem bold (readable between sets); `recordMain` is a wrapping flex row with a 10px gap, so the muted, `nowrap` `recordDate` drops under the set as a whole on a narrow phone; header wraps an open `EditItem` (`.header > form`); `toggle` is the footer: negative margins cancel the card's padding so it runs edge to edge (the card is `overflow: hidden` to keep its pressed colour inside the rounded corners) |
 | `components/MachineCombobox.module.css` | `container`, `input`, `options`, `option`, `selectedOption`, `createOption`, `noMachineOption`, `error` | Dropdown is absolutely positioned, `max-height: 50vh`, `z-index: 10` |
+| `components/MuscleMap.module.css` | `card`, `figures`, `figure`, `part`, `hair`, `muscle`, `level0`…`level4`, `rows`, `row`, `name`, `count`, `none`, `up`, `down` | One bordered card. Figures are 38% of its width each (max 132px), height from the drawing. Levels mix the accent into `--figure` at 35/55/78/100% (stronger steps than the calendar's, because the base grey is lighter than `--heat-0`). Rows are a `1fr auto 4.5em` grid, 48px tall, so the counts line up on the right; the change is `--ok` green (`up`) or `--error` red (`down`) |
 | `components/ProgressChart.module.css` | `chart`, `caption`, `captionDate`, `metric`, `svg`, `guide`, `yLabel`, `xLabelStart`, `xLabelEnd`, `line`, `pointGroup`, `hitArea`, `point`, `pointSelected` | SVG elements styled with `fill`/`stroke`; guides dashed; text 10px; `caption` wraps (`flex-wrap`) on narrow phones |
 | `components/SetForm.module.css` | `form`, `field`, `label`, `hint`, `row`, `numberInput`, `textInput`, `segmented`, `segment`, `segmentActive`, `toggle`, `error`, `submit`, `cancel`, `delete` | Number inputs 5em wide, 1.4rem bold; date input gets `appearance: none` (iOS sizing fix); the checkbox uses `accent-color: var(--accent)`; submit is 56px tall |
 | `components/SplitEditor.module.css` | `days`, `day`, `dayButton`, `dayName`, `summary`, `chevron`, `chevronOpen`, `chips`, `chip`, `chipSelected`, `save`, `message` | Rows in one bordered card; chips are 40px pills; the summary wraps onto a second line when a day has many groups |

@@ -119,6 +119,9 @@ Which muscle groups you plan to train on each weekday. Each weekday can have any
 ### Today
 "Today" always means **the phone's local date**, not the server's. The frontend sends it to the insights and Today endpoints (`?today=YYYY-MM-DD`), which use it to place the 3-week plateau window and pick today's split groups. Home uses it to put today's split muscle groups first, with a **TODAY** label.
 
+### Last 7 days
+On the Insights tab: how many sets each muscle group got in the 7 days up to and including today, with an arrow showing how many more (green, up) or fewer (red, down) that is than in the 7 days before. A set counts for the muscle group its lift belongs to, so Bench counts for Chest only, not Triceps. The body drawing shades each muscle by its count.
+
 ### Today page terms
 - **Usual lifts:** per muscle group, the (up to) 2 lifts trained on the most days in the last 6 weeks. The user trains two lifts per group.
 - **Target rep range:** a setting, 6–8 by default. Aim to finish sets in it.

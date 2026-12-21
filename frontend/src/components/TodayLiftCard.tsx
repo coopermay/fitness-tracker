@@ -14,6 +14,8 @@ interface TodayLiftCardProps {
 export function TodayLiftCard({ lift, groupId }: TodayLiftCardProps) {
   const done = lift.sets_today.length > 0
   const { best, target } = lift
+  // "Log set" opens the form with the goal already typed in, ready to correct.
+  const goalParams = target ? `&weight=${target.weight_value}&reps=${target.reps}` : ''
 
   return (
     <article className={done ? `${styles.card} ${styles.done}` : styles.card}>
@@ -77,7 +79,10 @@ export function TodayLiftCard({ lift, groupId }: TodayLiftCardProps) {
         <p className={styles.muted}>{done ? 'First time on this machine.' : 'Not logged yet.'}</p>
       )}
 
-      <Link className={styles.logButton} to={`/lifts/${lift.id}/log?from=today&group=${groupId}`}>
+      <Link
+        className={styles.logButton}
+        to={`/lifts/${lift.id}/log?from=today&group=${groupId}${goalParams}`}
+      >
         Log set
       </Link>
     </article>

@@ -243,6 +243,11 @@ A log of the significant choices made while building Lift Tracker: what was deci
 **Why:** The user asked for another full pass to make the app look more professional and clean. Each item was something that differed between pages for no reason, repeated itself, or would have got worse by itself (the dates).
 **Consequences:** New rows that open a page use `ChevronRight`; new lists use the bordered-card look; new text avoids "→", "÷" and "+" as shorthand, as well as the dots from [decision 43](#43-no-dot-separators-in-the-interface). There are no automated frontend tests, so the date rule was checked by hand with the browser clock set to January and August 2027.
 
+## 47. A muscle map of the last 7 days; Log set starts at the goal
+**Decision:** Insights shows the whole body, front and back, with each muscle shaded by the sets it got in the last 7 days, and a row per muscle group comparing that with the 7 days before. `GET /insights` gained `muscle_group_sets` for it. Separately, "Log set" on a Today card opens the form with the goal's weight and reps already typed in.
+**Why:** Both were suggested and the user asked for both. The map answers "what have I neglected this week?" at a glance and reuses the anatomical drawings and the calendar's shading. Rolling 7-day windows were chosen over calendar weeks so the map isn't empty every Sunday. The counting lives in the backend (`insights.py`, with tests) rather than in the page, like the app's other rules. Starting the form at the goal saves typing on every set: hitting the goal is one tap, anything else a small correction. The rows first said "up from 2" in words; the user asked for a green or red arrow with the number instead, so the change is the difference next to a drawn arrow.
+**Consequences:** A lift belongs to one muscle group, so Bench shades the chest and not the triceps; secondary muscles would need a new field on lifts. A one-group "Legs" lights the whole lower body, and when "Legs" and "Glutes" both exist their sets add up on the glutes. The goal travels in the URL (`&weight=…&reps=…`), so the form doesn't depend on Today's data being loaded. A prefilled form can be saved without a look, so the numbers are shown as large as before.
+
 ---
 
 ### Template for new entries

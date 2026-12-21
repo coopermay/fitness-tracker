@@ -90,7 +90,7 @@ TypeScript descriptions of the JSON the API sends and receives. **They're checke
 | `LiftRecords` | `LiftRecords` | |
 | `CalendarSet`, `CalendarLift`, `CalendarDay` | same names | |
 | `SplitDay`, `Split` | `SplitDayBody`, `SplitBody` | |
-| `Insights` | `Insights` | |
+| `MuscleGroupSets`, `Insights` | same names | |
 
 TypeScript features used here: `interface`, `extends` (like subclassing), union types, `| null`, and optional fields (`?`).
 
@@ -149,7 +149,7 @@ Keeping keys in one object avoids typos and makes it obvious what can be invalid
 | `useLiftRecords(liftId)` | `['lift-records', liftId]` | `GET /lifts/{id}/records` | default | Changes whenever a set changes |
 | `useCalendar()` | `['calendar']` | `GET /calendar` | default | Changes with sets |
 | `useSplit()` | `['split']` | `GET /split` | `Infinity` | Only changes in Settings |
-| `useInsights(today)` | `['insights', today]` | `GET /insights?today=` | default | Depends on sets and the date; the key includes `today` so a new day is a new cache entry |
+| `useInsights(today)` | `['insights', today]` | `GET /insights?today=` | default | Plateau flags (muscle group page) and sets per muscle group (Insights' muscle map). Depends on sets and the date; the key includes `today` so a new day is a new cache entry |
 | `useMachines()` | `['machines']` | `GET /machines` | `Infinity` | Metadata |
 | `useGyms()` | `['gyms']` | `GET /gyms` | `Infinity` | Metadata |
 | `useStrengthStandards()` | `['standards']` | `GET /body/standards` | `Infinity` | Static; the grading guide on Insights |

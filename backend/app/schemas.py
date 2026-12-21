@@ -263,9 +263,18 @@ class SplitBody(BaseModel):
 # --- Insights ---------------------------------------------------------------
 
 
+class MuscleGroupSets(BaseModel):
+    muscle_group_id: int
+    last_7_days: int = Field(description="Sets dated in the 7 days up to and including today.")
+    previous_7_days: int = Field(description="Sets dated in the 7 days before those.")
+
+
 class Insights(BaseModel):
     plateaued_lift_ids: list[int] = Field(
         description="Lifts done in the last 3 weeks with no PR in that time."
+    )
+    muscle_group_sets: list[MuscleGroupSets] = Field(
+        description="Sets per muscle group, for groups with a set in the last 14 days."
     )
 
 

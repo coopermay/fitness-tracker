@@ -14,7 +14,7 @@ Small, mostly pure helper modules at the top of [`frontend/src/`](../../frontend
 | [`swipeBack.ts`](#swipebackts) | `SwipeBackContext` |
 | [`theme.ts`](#themets) | `THEME_BASES`, `THEME_ACCENTS`, `useTheme` |
 | [`body.ts`](#bodyts) | `cmToFeetInches`, `feetInchesToCm`, `kgToLbs`, `lbsToKg`, `formatHeight`, `formatBodyweight` |
-| [`bodyRegions.ts`](#bodyregionsts) | `BodyRegion`, `regionForMuscleGroup` |
+| [`bodyRegions.ts`](#bodyregionsts) | `BodyRegion`, `regionForMuscleGroup`, `REGION_PARTS` |
 
 > **Why build dates from parts?** `new Date("2026-09-25")` treats the string as **UTC** midnight, which in US timezones is the evening of Sep 24. Every helper here splits `"YYYY-MM-DD"` into numbers and calls `new Date(year, month - 1, day)`, which is local midnight.
 
@@ -212,7 +212,7 @@ The rounding steps are chosen so imperial values round-trip: 180 lbs saves as 81
 
 ## bodyRegions.ts
 
-**File:** [`frontend/src/bodyRegions.ts`](../../frontend/src/bodyRegions.ts) — maps a muscle group's name to a body part for the [`BodyFigure`](components.md#bodyfigure).
+**File:** [`frontend/src/bodyRegions.ts`](../../frontend/src/bodyRegions.ts) — maps a muscle group's name to a body part for the [`BodyFigure`](components.md#bodyfigure) and the [`MuscleMap`](components.md#musclemap).
 
 ### `type BodyRegion`
 `'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'forearms' | 'abs' | 'glutes' | 'hamstrings' | 'calves' | 'legs'`
@@ -237,3 +237,6 @@ Lower-cases the name, then returns the **first** region (in this order) whose ke
 Examples: "Chest" → chest, "Lats" → back, "Rear delts" → shoulders, "Glutes" and "Butt" → glutes, "Hamstrings" → hamstrings, "Belly" → abs, "Cardio" → `null` (the torso with nothing lit). What each region lights up and how it's zoomed is in [BodyFigure](components.md#bodyfigure).
 
 Because matching is substring-based and ordered, some names match earlier than you might expect (e.g. "Lower back & hips" → back). To change a mapping, edit the keyword lists or their order.
+
+### `REGION_PARTS: Record<BodyRegion, string[]>`
+The parts of the drawings (their `slug` in `bodyArt/figures.ts`) that belong to each region, e.g. `back` → `trapezius`, `upper-back`, `lower-back`. Some parts only exist on the front or the back drawing, and each drawing lights the ones it has. `legs` covers the whole lower body, front and back (quads, inner thighs, shins, calves, hamstrings, glutes), for people who keep one "Legs" group. `BodyFigure` lights these parts in the accent colour; `MuscleMap` shades them by sets.
