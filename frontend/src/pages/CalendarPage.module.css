@@ -1,5 +1,5 @@
 .title {
-  margin: 12px 0 2px;
+  margin: 8px 0 16px;
   font-size: 1.5rem;
 }
 
@@ -12,7 +12,7 @@
   min-height: 48px;
   max-width: 420px; /* lines up with the grid on wide screens */
   box-sizing: border-box;
-  margin: 8px 0 16px;
+  margin: 0 0 16px;
   padding: 10px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -37,7 +37,7 @@
 /* Same size as the banner, so the grid doesn't jump when it loads */
 .streakPlaceholder {
   height: 48px;
-  margin: 8px 0 16px;
+  margin: 0 0 16px;
 }
 
 /* Month label column, then 7 equal day columns. Squares stretch to fill the

@@ -26,7 +26,15 @@ export function TodayLiftCard({ lift, groupId }: TodayLiftCardProps) {
             Plateau
           </span>
         )}
-        {done && <span className={styles.doneMark}>✓ Done</span>}
+        {done && (
+          <span className={styles.doneMark}>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+              strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 13l4 4L19 7" />
+            </svg>
+            Done
+          </span>
+        )}
       </div>
       {lift.machine_name && <p className={styles.machine}>{lift.machine_name}</p>}
 

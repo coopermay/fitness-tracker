@@ -31,44 +31,47 @@ export function InsightsPage() {
     <>
       <h1 className={styles.title}>Insights</h1>
 
-      {missing.length > 0 && (
-        <p className={styles.setup}>
-          Add your {missing.map((field) => MISSING_LABELS[field]).join(', ')} in{' '}
-          <Link to="/settings/body">Settings → Body stats</Link> to see{' '}
-          {missing.includes('weight_kg') ? 'everything here' : 'your calories'}.
-        </p>
-      )}
+      {/* The cards at the top, evenly spaced whichever of them show */}
+      <div className={styles.cards}>
+        {missing.length > 0 && (
+          <p className={styles.setup}>
+            Add your {missing.map((field) => MISSING_LABELS[field]).join(', ')} in{' '}
+            <Link to="/settings/body">Body stats</Link> to see{' '}
+            {missing.includes('weight_kg') ? 'everything here' : 'your calories'}.
+          </p>
+        )}
 
-      {score && (
-        <div className={styles.score}>
-          <span className={styles.scoreNumber}>{score.score}</span>
-          <span className={styles.scoreText}>
-            <strong className={styles.scoreLevel}>{score.level}</strong>
-            <span className={styles.muted}>
-              Strength score out of 100, from {score.graded_lifts} graded{' '}
-              {score.graded_lifts === 1 ? 'lift' : 'lifts'}
+        {score && (
+          <div className={styles.score}>
+            <span className={styles.scoreNumber}>{score.score}</span>
+            <span className={styles.scoreText}>
+              <strong className={styles.scoreLevel}>{score.level}</strong>
+              <span className={styles.muted}>
+                Strength score out of 100, from {score.graded_lifts} graded{' '}
+                {score.graded_lifts === 1 ? 'lift' : 'lifts'}
+              </span>
             </span>
-          </span>
-        </div>
-      )}
+          </div>
+        )}
 
-      {/* The day with the most PRs; opens that day on the calendar. */}
-      {best && (
-        <Link className={styles.bestDay} to={`/calendar?day=${best.date}`}>
-          <span className={styles.bestDayText}>
-            <span className={styles.muted}>Best day</span>
-            <strong>{formatLongDate(best.date)}</strong>
-          </span>
-          <span className={styles.ratioColumn}>
-            <span className={styles.ratio}>
-              {best.pr_count} {best.pr_count === 1 ? 'PR' : 'PRs'}
+        {/* The day with the most PRs; opens that day on the calendar. */}
+        {best && (
+          <Link className={styles.bestDay} to={`/calendar?day=${best.date}`}>
+            <span className={styles.bestDayText}>
+              <span className={styles.muted}>Best day</span>
+              <strong>{formatLongDate(best.date)}</strong>
             </span>
-            <span className={styles.strengthDetail}>
-              {best.set_count} {best.set_count === 1 ? 'set' : 'sets'}
+            <span className={styles.ratioColumn}>
+              <span className={styles.ratio}>
+                {best.pr_count} {best.pr_count === 1 ? 'PR' : 'PRs'}
+              </span>
+              <span className={styles.strengthDetail}>
+                {best.set_count} {best.set_count === 1 ? 'set' : 'sets'}
+              </span>
             </span>
-          </span>
-        </Link>
-      )}
+          </Link>
+        )}
+      </div>
 
       {(calories || protein || water) && (
         <>
@@ -99,8 +102,9 @@ export function InsightsPage() {
         <>
           <h2 className={styles.sectionLabel}>Relative strength</h2>
           <p className={styles.hint}>
-            Best set's estimated 1RM ÷ bodyweight, on one machine per lift. Tap a lift to choose
-            the machine. Barbell and dumbbell lifts are graded against standard ratios
+            Your best set's estimated 1RM divided by your bodyweight, on one machine per lift. Tap
+            a lift to choose the machine. Barbell and dumbbell lifts are graded against standard
+            ratios
             {missing.includes('sex') && ' (set your sex in Body stats to see grades)'}.
           </p>
           <ul className={styles.strength}>
@@ -173,7 +177,14 @@ function StandardsGuide({ sex }: { sex: Sex | null }) {
 
   return (
     <details className={styles.guide}>
-      <summary className={styles.guideSummary}>Which lifts get a grade?</summary>
+      <summary className={styles.guideSummary}>
+        Which lifts get a grade?
+        {/* Points down; turns to point up while the guide is open (see the CSS). */}
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+          strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </summary>
       <p className={styles.hint}>
         A lift is graded when its machine's name contains "Barbell" or "Dumbbell" and the lift's
         name contains one of the words below (but not the excluded ones). Dumbbell weights are per
@@ -192,7 +203,7 @@ function StandardsGuide({ sex }: { sex: Sex | null }) {
                   <span className={styles.muted}>
                     Name contains {item.name_words.map((word) => `"${word}"`).join(' or ')}
                     {item.excluded_words.length > 0 &&
-                      `; not ${item.excluded_words.map((word) => `"${word}"`).join(', ')}`}
+                      `, but not ${item.excluded_words.map((word) => `"${word}"`).join(', ')}`}
                   </span>
                   <Thresholds item={item} sex={sex} />
                 </li>

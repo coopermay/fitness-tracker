@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import { Link } from 'react-router'
 import type { CalendarDay } from '../api/types'
 import { formatLongDate, formatReps, formatWeight } from '../format'
+import { ChevronRight } from './ChevronRight'
 import styles from './DayDetails.module.css'
 
 interface DayDetailsProps {
@@ -22,7 +23,10 @@ export function DayDetails({ date, day, onClose }: DayDetailsProps) {
           </p>
         </div>
         <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
-          ✕
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
         </button>
       </header>
 
@@ -31,7 +35,8 @@ export function DayDetails({ date, day, onClose }: DayDetailsProps) {
           {day.lifts.map((lift) => (
             <li key={lift.lift_id}>
               <Link className={styles.liftName} to={`/lifts/${lift.lift_id}`}>
-                {lift.lift_name} ›
+                {lift.lift_name}
+                <ChevronRight />
               </Link>
               <ul className={styles.sets}>
                 {lift.sets.map((set, i) => (

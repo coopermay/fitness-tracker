@@ -10,6 +10,11 @@
   --tap-size: 48px; /* minimum height for anything tappable */
   --tab-bar-height: 60px;
 
+  /* A personal record (the "New best" banner and the PR badges): the same
+     green on every base, so the white text on it stays readable. */
+  --pr: #1a7f37;
+  --on-pr: #ffffff;
+
   /* Derived from the accent: calendar intensity from no sets (--heat-0, set
      per base) to the busiest day (the accent itself). */
   --heat-1: color-mix(in srgb, var(--accent) 25%, var(--heat-0));
@@ -197,4 +202,19 @@ a {
 
 button {
   cursor: pointer;
+}
+
+/* A pressed button dims a little. The browser's own grey tap flash is turned
+   off (see :root), so without this a tap would give no feedback. */
+button:active:not(:disabled) {
+  opacity: 0.8;
+}
+
+/* The field being typed in gets an outline in the accent colour, instead of
+   each browser's own focus ring. */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
 }

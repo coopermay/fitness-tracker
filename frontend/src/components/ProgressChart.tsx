@@ -15,7 +15,7 @@ const HEIGHT = 140
 const PAD = { top: 12, right: 14, bottom: 22, left: 36 }
 
 // A line chart drawn by hand: each session is a point, placed by date
-// (x) and value (y). Tap a point to see that session's set above the chart.
+// (x) and value (y). Tap a point to see that session's 1RM and set above the chart.
 export function ProgressChart({ points, unit }: ProgressChartProps) {
   const [selected, setSelected] = useState(points.length - 1) // latest session
 
@@ -46,12 +46,13 @@ export function ProgressChart({ points, unit }: ProgressChartProps) {
   return (
     <figure className={styles.chart}>
       <figcaption className={styles.caption}>
-        <span className={styles.metric}>Est. 1RM</span>
         <span>
-          <span className={styles.captionDate}>{formatDate(current.date)}</span>
+          <span className={styles.metric}>Est. 1RM</span> <strong>{current.value}</strong>
+        </span>
+        <span>
           {formatWeight(current.weight_value, unit)} ×{' '}
-          {formatReps(current.reps, current.approximate)}
-          <strong> → {current.value}</strong>
+          {formatReps(current.reps, current.approximate)}{' '}
+          <span className={styles.captionDate}>on {formatDate(current.date)}</span>
         </span>
       </figcaption>
 

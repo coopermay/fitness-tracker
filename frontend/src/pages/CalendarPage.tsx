@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useCalendar, useMuscleGroups, useSplit } from '../api/queries'
 import type { CalendarDay } from '../api/types'
-import { buildWeeks, heatLevel, splitStreak } from '../calendar'
+import { buildWeeks, heatLevel, splitStreak, trainingWeekdays } from '../calendar'
 import { DayDetails } from '../components/DayDetails'
 import { QueryStatus } from '../components/QueryStatus'
 import { formatDate, todayIsoDate } from '../format'
@@ -128,14 +128,8 @@ function StreakStats({ days, today, first }: { days: CalendarDay[]; today: strin
     return <div className={styles.streakPlaceholder} />
   }
 
-  // Weekdays with at least one (non-archived) muscle group are training days.
-  const visible = new Set(muscleGroups.data.map((group) => group.id))
-  const trainingWeekdays = new Set(
-    split.data.days
-      .filter((day) => day.muscle_group_ids.some((id) => visible.has(id)))
-      .map((day) => day.weekday),
-  )
-  if (trainingWeekdays.size === 0) {
+  const trainingDays = trainingWeekdays(split.data, muscleGroups.data)
+  if (trainingDays.size === 0) {
     return (
       <p className={styles.streak}>
         <span className={styles.streakHint}>
@@ -146,7 +140,7 @@ function StreakStats({ days, today, first }: { days: CalendarDay[]; today: strin
   }
 
   const trained = new Set(days.map((day) => day.date))
-  const { current, best } = splitStreak(trained, trainingWeekdays, today, first)
+  const { current, best } = splitStreak(trained, trainingDays, today, first)
   return (
     <p className={styles.streak}>
       <span>

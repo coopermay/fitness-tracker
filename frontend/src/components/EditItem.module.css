@@ -1,11 +1,17 @@
+/* A pencil icon in a full-size tap target. The negative margin lines the icon
+   itself up with the right edge of the page or card. */
 .editButton {
-  min-height: var(--tap-size);
-  padding: 0 4px;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  margin-right: -15px;
+  padding: 0;
   border: none;
   background: none;
   color: var(--text-muted);
-  font: inherit;
-  font-size: 0.9rem;
 }
 
 .panel {

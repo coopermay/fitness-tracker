@@ -17,6 +17,8 @@ export function LoginPage() {
 
   return (
     <main className={styles.page}>
+      {/* alt="": the icon is decoration; the heading already says the name. */}
+      <img className={styles.logo} src="/icon.svg" alt="" width="72" height="72" />
       <h1 className={styles.title}>Lift Tracker</h1>
       <form className={styles.form} onSubmit={handleSubmit}>
         {/* autoComplete lets the phone's password manager fill these in;

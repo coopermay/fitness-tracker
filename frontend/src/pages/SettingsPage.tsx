@@ -1,10 +1,21 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useCreateMuscleGroup, useLogout, useMe, useSettings, useUpdateSettings } from '../api/queries'
+import {
+  useCreateMuscleGroup,
+  useLogout,
+  useMe,
+  useMuscleGroups,
+  useSettings,
+  useSplit,
+  useUpdateSettings,
+} from '../api/queries'
 import type { WeightUnit } from '../api/types'
 import { AddByName } from '../components/AddByName'
+import { ChevronRight } from '../components/ChevronRight'
 import { QueryStatus } from '../components/QueryStatus'
 import { formatBodyweight, formatHeight } from '../body'
+import { trainingWeekdays } from '../calendar'
+import { THEME_BASES } from '../theme'
 import styles from './SettingsPage.module.css'
 
 const UNITS: WeightUnit[] = ['lbs', 'kg', 'plates']
@@ -15,6 +26,9 @@ export function SettingsPage() {
   const settings = useSettings()
   const updateSettings = useUpdateSettings()
   const createMuscleGroup = useCreateMuscleGroup()
+  // Only for the "5 days a week" note on the Weekly split row.
+  const split = useSplit()
+  const muscleGroups = useMuscleGroups()
   const me = useMe()
   const logout = useLogout()
   // Confirms the add, since the new group appears on Home, not on this page.
@@ -33,10 +47,23 @@ export function SettingsPage() {
   // already show what was just picked.
   const { default_unit: selected, rep_range_min: repMin, rep_range_max: repMax } = settings.data
   const { height_cm: height, weight_kg: weight, body_units: bodyUnits } = settings.data
+  // What each row of the list shows on its right: the current choice.
   const bodySummary = [
     height !== null ? formatHeight(height, bodyUnits) : null,
     weight !== null ? formatBodyweight(weight, bodyUnits) : null,
   ].filter(Boolean)
+  const { theme_base: base, theme_accent: accent } = settings.data
+  const baseLabel = THEME_BASES.find((choice) => choice.value === base)?.label
+  const themeSummary = `${baseLabel}, ${accent[0].toUpperCase()}${accent.slice(1)}` // "Black, Blue"
+  // Blank until the split has loaded.
+  const trainingDays =
+    split.data && muscleGroups.data ? trainingWeekdays(split.data, muscleGroups.data).size : null
+  const splitSummary =
+    trainingDays === null
+      ? ''
+      : trainingDays === 0
+        ? 'Not set'
+        : `${trainingDays} ${trainingDays === 1 ? 'day' : 'days'} a week`
 
   return (
     <>
@@ -51,28 +78,21 @@ export function SettingsPage() {
       />
       {addedMessage && <p className={styles.added}>{addedMessage}</p>}
 
-      <h2 className={styles.sectionLabel}>Weekly split</h2>
-      <p className={styles.hint}>
-        Pick what you train each day. Today's muscle groups are highlighted at the top of Home.
-      </p>
-      <SettingsLink to="/settings/split" label="Edit weekly split" />
-
-      <h2 className={styles.sectionLabel}>Theme</h2>
-      <p className={styles.hint}>Background and accent colors.</p>
-      <SettingsLink to="/settings/theme" label="Change theme" />
-
-      <h2 className={styles.sectionLabel}>Body stats</h2>
-      <p className={styles.hint}>
-        {bodySummary.length > 0
-          ? bodySummary.join(', ')
-          : 'Age, height and weight, for calories, protein and relative strength.'}
-      </p>
-      <SettingsLink to="/settings/body" label="Edit body stats" />
+      {/* The settings that have their own page: one list, a row each. */}
+      <div className={styles.links}>
+        <SettingsLink to="/settings/split" label="Weekly split" value={splitSummary} />
+        <SettingsLink to="/settings/theme" label="Theme" value={themeSummary} />
+        <SettingsLink
+          to="/settings/body"
+          label="Body stats"
+          value={bodySummary.length > 0 ? bodySummary.join(', ') : 'Not set'}
+        />
+      </div>
 
       <h2 className={styles.sectionLabel}>Default unit</h2>
       <p className={styles.hint}>
-        Used when logging a lift + machine for the first time. After that, the unit you last used
-        there is remembered.
+        Used the first time you log a lift on a machine. After that, the form remembers the unit
+        you last used there.
       </p>
       <div className={styles.segmented} role="group" aria-label="Default unit">
         {UNITS.map((unit) => (
@@ -90,8 +110,8 @@ export function SettingsPage() {
 
       <h2 className={styles.sectionLabel}>Target reps</h2>
       <p className={styles.hint}>
-        The Today page aims for this range, and suggests the next weight up once you beat the top
-        of it (at {repMax + 1}).
+        Today's goals aim for this range. Once you get {repMax + 1} reps, the goal moves up to the
+        next weight.
       </p>
       <div className={styles.repRange}>
         <select
@@ -145,15 +165,13 @@ export function SettingsPage() {
   )
 }
 
-// A full-width row that opens a sub-page, with a chevron on the right.
-function SettingsLink({ to, label }: { to: string; label: string }) {
+// A row that opens a sub-page: its name, the current choice, and a chevron.
+function SettingsLink({ to, label, value }: { to: string; label: string; value: string }) {
   return (
     <Link className={styles.linkRow} to={to}>
       {label}
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
-        strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M9 5l7 7-7 7" />
-      </svg>
+      <span className={styles.linkValue}>{value}</span>
+      <ChevronRight />
     </Link>
   )
 }

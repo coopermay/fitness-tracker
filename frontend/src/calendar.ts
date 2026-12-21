@@ -1,6 +1,6 @@
 // Turns calendar data into the rows of the grid: one row per week, newest first.
 
-import type { CalendarDay } from './api/types'
+import type { CalendarDay, MuscleGroup, Split } from './api/types'
 import { addDays, parseIsoDate, startOfWeek, toIsoDate, weekdayOf } from './dates'
 
 export interface CalendarWeek {
@@ -71,6 +71,17 @@ export interface Streak {
   best: number
 }
 
+// The weekdays (Monday = 0) you train on: those with at least one muscle group
+// in the split that isn't archived.
+export function trainingWeekdays(split: Split, muscleGroups: MuscleGroup[]): Set<number> {
+  const visible = new Set(muscleGroups.map((group) => group.id))
+  return new Set(
+    split.days
+      .filter((day) => day.muscle_group_ids.some((id) => visible.has(id)))
+      .map((day) => day.weekday),
+  )
+}
+
 // Planned training days hit in a row: walks every day from your first set to
 // today. A weekday with nothing in the split is a rest day and is skipped
 // (training on it doesn't count either). A planned day with no sets ends the
@@ -78,18 +89,18 @@ export interface Streak {
 // shortcut: uses today's split for the whole history; store split changes if old weeks ever matter.
 export function splitStreak(
   trainedDates: Set<string>,
-  trainingWeekdays: Set<number>, // Monday = 0
+  trainingDays: Set<number>, // Monday = 0
   todayIso: string,
   firstIso: string | null,
 ): Streak {
   let current = 0
   let best = 0
-  if (firstIso === null || trainingWeekdays.size === 0) {
+  if (firstIso === null || trainingDays.size === 0) {
     return { current, best }
   }
   const today = parseIsoDate(todayIso)
   for (let day = parseIsoDate(firstIso); day <= today; day = addDays(day, 1)) {
-    if (!trainingWeekdays.has(weekdayOf(day))) {
+    if (!trainingDays.has(weekdayOf(day))) {
       continue
     }
     const iso = toIsoDate(day)

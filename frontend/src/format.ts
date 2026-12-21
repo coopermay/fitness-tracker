@@ -2,7 +2,17 @@
 
 import type { WeightUnit } from './api/types'
 
-// "2026-09-25" -> "Friday, Sep 25" (adds the year if it isn't the current year)
+const HALF_YEAR_MS = 183 * 24 * 60 * 60 * 1000
+
+// Whether a date needs its year to be clear: only when it's in another
+// calendar year AND more than six months away. Going by the calendar year
+// alone would put ", 2026" on every December date on New Year's Day.
+function needsYear(date: Date): boolean {
+  const sameYear = date.getFullYear() === new Date().getFullYear()
+  return !sameYear && Math.abs(date.getTime() - Date.now()) > HALF_YEAR_MS
+}
+
+// "2026-09-25" -> "Friday, Sep 25" (with the year when needsYear says so)
 export function formatLongDate(isoDate: string): string {
   const [year, month, day] = isoDate.split('-').map(Number)
   const date = new Date(year, month - 1, day)
@@ -10,7 +20,7 @@ export function formatLongDate(isoDate: string): string {
     weekday: 'long',
     month: 'short',
     day: 'numeric',
-    year: year === new Date().getFullYear() ? undefined : 'numeric',
+    year: needsYear(date) ? 'numeric' : undefined,
   })
 }
 
@@ -33,16 +43,15 @@ export function todayIsoDate(): string {
   return `${now.getFullYear()}-${month}-${day}`
 }
 
-// "2026-09-25" -> "Sep 25" (adds the year if it isn't the current year).
+// "2026-09-25" -> "Sep 25" (with the year when needsYear says so: "Sep 25, 2024").
 // Built from the parts rather than `new Date("2026-09-25")`, which would treat
 // the string as UTC midnight and can show the previous day in US timezones.
 export function formatDate(isoDate: string): string {
   const [year, month, day] = isoDate.split('-').map(Number)
   const date = new Date(year, month - 1, day)
-  const sameYear = year === new Date().getFullYear()
   return date.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
-    year: sameYear ? undefined : 'numeric',
+    year: needsYear(date) ? 'numeric' : undefined,
   })
 }

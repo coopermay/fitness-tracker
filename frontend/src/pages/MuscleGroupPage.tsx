@@ -59,6 +59,8 @@ export function MuscleGroupPage() {
 
       {lifts.isPending || lifts.isError ? (
         <QueryStatus isError={lifts.isError} error={lifts.error} />
+      ) : lifts.data.length === 0 ? (
+        <p className={styles.empty}>No lifts yet.</p>
       ) : (
         <ul className={styles.list}>
           {lifts.data.map((lift) => (
@@ -78,7 +80,6 @@ export function MuscleGroupPage() {
               </Link>
             </li>
           ))}
-          {lifts.data.length === 0 && <p className={styles.empty}>No lifts yet.</p>}
         </ul>
       )}
 

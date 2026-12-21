@@ -24,16 +24,20 @@
   text-decoration: none;
 }
 
+/* Same pill as in the muscle group's lift list */
 .plateau {
   padding: 1px 8px;
   border: 1px solid var(--warn);
   border-radius: 999px;
   color: var(--warn);
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.7rem;
+  font-weight: 700;
 }
 
 .doneMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   margin-left: auto;
   color: var(--accent);
   font-size: 0.85rem;
@@ -94,13 +98,13 @@
   white-space: nowrap;
 }
 
-/* Same green as the calendar's PR badge */
+/* Same pill as in the calendar's day panel */
 .pr {
-  margin-left: 6px;
-  padding: 0 5px;
-  border-radius: 4px;
-  background: #1a7f37;
-  color: #ffffff;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--pr);
+  color: var(--on-pr);
   font-size: 0.7rem;
   font-weight: 700;
   vertical-align: 1px;
@@ -120,5 +124,5 @@
 }
 
 .logButton:active {
-  opacity: 0.85;
+  opacity: 0.8;
 }

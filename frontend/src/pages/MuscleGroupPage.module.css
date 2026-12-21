@@ -4,7 +4,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  column-gap: 12px;
+  gap: 8px 12px; /* 8px between the title and an open edit panel under it */
   margin: 0 0 16px;
 }
 
@@ -17,10 +17,18 @@
   font-size: 1.5rem;
 }
 
+/* One card with a row per lift, like the lists on Insights and in the split */
 .list {
   margin: 0 0 16px;
   padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
   list-style: none;
+}
+
+.list li + li {
   border-top: 1px solid var(--border);
 }
 
@@ -29,8 +37,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 60px;
-  border-bottom: 1px solid var(--border);
+  min-height: 56px;
+  padding: 4px 14px;
   color: var(--text);
   text-decoration: none;
 }
@@ -50,6 +58,7 @@
 }
 
 .empty {
+  margin: 0 0 16px;
   color: var(--text-muted);
 }
 

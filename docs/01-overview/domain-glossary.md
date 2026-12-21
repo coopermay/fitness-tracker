@@ -70,7 +70,7 @@ A setting (`lbs` by default). It's used for the unit picker only when you log a 
 3. Ties (same date, or both undated) go to the higher id, i.e. the one **entered later**.
 
 ### Record
-For a given **lift + machine + unit**, the record **at a weight** is the set with the **most reps** at that weight. If two sets tie on reps, the more recent one wins. A lift page shows one record row per distinct weight, heaviest first, e.g. `185 lbs × 5 · Sep 25`.
+For a given **lift + machine + unit**, the record **at a weight** is the set with the **most reps** at that weight. If two sets tie on reps, the more recent one wins. A lift page shows one record row per distinct weight, heaviest first, e.g. `185 lbs × 5`, then the date (`Sep 25`).
 
 ### Estimated one-rep max (est. 1RM)
 An estimate of the heaviest single rep you could do, using the **Epley formula**:

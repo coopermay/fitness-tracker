@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { WorkoutSet } from '../api/types'
 import { formatDate, formatReps, formatWeight } from '../format'
+import { ChevronRight } from './ChevronRight'
 import styles from './HistoryList.module.css'
 
 interface HistoryListProps {
@@ -21,9 +22,7 @@ export function HistoryList({ sets }: HistoryListProps) {
               {formatWeight(set.weight_value, set.weight_unit)} ×{' '}
               {formatReps(set.reps, set.approximate)}
             </span>
-            <span className={styles.chevron} aria-hidden="true">
-              ›
-            </span>
+            <ChevronRight />
             {/* `&&` renders the right side only when the left is truthy:
                 notes show only if there are any. */}
             {set.notes && <span className={styles.notes}>{set.notes}</span>}

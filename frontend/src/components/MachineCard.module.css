@@ -1,5 +1,6 @@
 .card {
   padding: 16px;
+  overflow: hidden; /* the History button's pressed colour stops at the rounded corners */
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -60,18 +61,23 @@
   padding: 6px 0;
 }
 
-/* Big and bold: readable at a glance between sets */
+/* Big and bold: readable at a glance between sets. On a narrow phone the date
+   drops under the set as a whole, never "Dec" on one line and "16" on the next. */
 .recordMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
   font-size: 1.25rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .recordDate {
-  margin-left: 10px;
   color: var(--text-muted);
   font-size: 1rem;
   font-weight: normal;
+  white-space: nowrap;
 }
 
 .oneRepMax {
@@ -80,13 +86,25 @@
   white-space: nowrap;
 }
 
+/* The card's footer: it runs edge to edge (cancelling the card's padding), so
+   the whole bottom strip is the button. */
 .toggle {
-  width: 100%;
-  min-height: 44px;
-  margin-top: 8px;
+  width: calc(100% + 32px);
+  min-height: var(--tap-size);
+  margin: 8px -16px -16px;
   border: none;
   border-top: 1px solid var(--border);
   background: none;
   color: var(--accent);
   font: inherit;
+  font-weight: 600;
+}
+
+.toggle:active {
+  background: var(--surface-pressed);
+}
+
+/* Open: the list follows, back inside the card's padding */
+.toggle[aria-expanded='true'] {
+  margin-bottom: 0;
 }

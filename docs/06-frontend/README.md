@@ -75,11 +75,11 @@ flowchart LR
     Log -->|Save, from Today| Today
     Home <-->|swipe or tab| Cal
     Cal <-->|swipe or tab| Set["Settings /settings"]
-    Set -->|Edit weekly split| Split["Weekly split"]
+    Set -->|Weekly split| Split["Weekly split"]
     Split -->|back link or swipe right| Set
-    Set -->|Change theme| Theme["Theme"]
+    Set -->|Theme| Theme["Theme"]
     Theme -->|back link or swipe right| Set
-    Set -->|Edit body stats| Body["Body stats"]
+    Set -->|Body stats| Body["Body stats"]
     Body -->|back link or swipe right| Set
 ```
 

@@ -4,6 +4,13 @@
   padding-top: 15vh;
 }
 
+/* The app icon on the login page */
+.logo {
+  display: block;
+  margin: 0 auto 16px;
+  border-radius: 16px;
+}
+
 .title {
   margin: 0 0 28px;
   font-size: 1.75rem;

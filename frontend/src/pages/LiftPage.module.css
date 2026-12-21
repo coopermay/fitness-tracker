@@ -4,7 +4,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  column-gap: 12px;
+  gap: 8px 12px; /* 8px between the title and an open edit panel under it */
   margin: 0 0 16px;
 }
 
@@ -41,6 +41,10 @@
   text-decoration: none;
 }
 
+.logButton:active {
+  opacity: 0.8;
+}
+
 .flash,
 .flashRecord {
   margin: 0 0 16px;
@@ -54,8 +58,8 @@
 }
 
 .flashRecord {
-  background: #1a7f37; /* same in light and dark mode so white text stays readable */
-  color: #ffffff;
+  background: var(--pr);
+  color: var(--on-pr);
   font-size: 1.15rem;
 }
 

@@ -10,7 +10,7 @@ interface EditItemProps {
   onSetArchived: (archived: boolean) => Promise<unknown>
 }
 
-// A small "Edit" button that opens rename + archive controls for a muscle
+// A small pencil button that opens rename + archive controls for a muscle
 // group, lift, or machine.
 export function EditItem({ name, archived, archiveNote, onRename, onSetArchived }: EditItemProps) {
   const [isOpen, setIsOpen] = useState(false)
@@ -58,8 +58,13 @@ export function EditItem({ name, archived, archiveNote, onRename, onSetArchived 
 
   if (!isOpen) {
     return (
-      <button type="button" className={styles.editButton} onClick={open}>
-        Edit
+      // aria-label names the button for screen readers, since it shows no text.
+      <button type="button" className={styles.editButton} onClick={open} aria-label={`Edit ${name}`}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+          strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
       </button>
     )
   }

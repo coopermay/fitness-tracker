@@ -2,19 +2,22 @@
   margin: 8px 0 4px;
 }
 
+/* The selected point: its 1RM on the left, the set it came from on the right.
+   On a narrow phone the set wraps under the 1RM. */
 .caption {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0 8px;
   margin-bottom: 4px;
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
 
 .captionDate {
-  margin-right: 8px;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .metric {

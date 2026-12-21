@@ -1,6 +1,6 @@
 # Components
 
-Every reusable component in [`frontend/src/components/`](../../frontend/src/components/). Each has a `.tsx` file and, except `QueryStatus` and `AuthGate`, a matching `.module.css` (class names are listed in [Styling](styling.md#component-and-page-modules)).
+Every reusable component in [`frontend/src/components/`](../../frontend/src/components/). Each has a `.tsx` file and, except `QueryStatus`, `AuthGate` and `ChevronRight`, a matching `.module.css` (class names are listed in [Styling](styling.md#component-and-page-modules)).
 
 | Component | Purpose | Used by |
 | --- | --- | --- |
@@ -8,8 +8,9 @@ Every reusable component in [`frontend/src/components/`](../../frontend/src/comp
 | [AuthGate](#authgate) | Login page, then "Waiting for approval", until this device is logged in | main.tsx |
 | [BackLink](#backlink) | "‹ Previous page" pill; also sets the swipe-back target | MuscleGroupPage, LiftPage, SplitPage, ThemePage |
 | [BodyFigure](#bodyfigure) | Anatomical figure zoomed onto a muscle group, lit in the accent | HomePage |
+| [ChevronRight](#chevronright) | The small arrow on rows that open another page | SettingsPage, HistoryList, DayDetails |
 | [DayDetails](#daydetails) | Calendar day panel above the tab bar | CalendarPage |
-| [EditItem](#edititem) | "Edit" → rename / archive / unarchive panel | MuscleGroupPage, LiftPage, MachineCard |
+| [EditItem](#edititem) | Pencil button → rename / archive / unarchive panel | MuscleGroupPage, LiftPage, MachineCard |
 | [HistoryList](#historylist) | Every set on a machine, each linking to edit | MachineCard |
 | [MachineCard](#machinecard) | One machine's records, chart and history | LiftPage |
 | [MachineCombobox](#machinecombobox) | Type-to-filter machine picker with "Add “name”" | SetForm |
@@ -113,6 +114,14 @@ An anatomical figure, zoomed onto one muscle group, which is drawn in `--accent`
 
 The SVG is `aria-hidden` because the row's text names the muscle group.
 
+## ChevronRight
+
+**File:** [`components/ChevronRight.tsx`](../../frontend/src/components/ChevronRight.tsx) (no CSS module, no props)
+
+An inline SVG arrow (`M9 5l7 7-7 7`, 20px, `aria-hidden`) for rows that open another page. It draws in `currentColor`, and each place that uses it sets the colour and size from its own CSS (`.linkRow svg`, `.row svg`, `.liftName svg`). It replaced the "›" character, which every font draws at a different size and height.
+
+---
+
 ## DayDetails
 
 **File:** [`components/DayDetails.tsx`](../../frontend/src/components/DayDetails.tsx)
@@ -123,13 +132,13 @@ The panel that appears when you tap a calendar square.
 | --- | --- | --- |
 | `date` | `string` (`YYYY-MM-DD`) | The selected day |
 | `day` | `CalendarDay \| undefined` | Its data; `undefined` = nothing logged |
-| `onClose` | `() => void` | Called by the ✕ button |
+| `onClose` | `() => void` | Called by the close button |
 
 **Renders:**
-- A header with the long date (`formatLongDate`, e.g. "Friday, Sep 25"), a summary ("4 sets, 4 PRs", "1 set", or "Nothing logged"), and a ✕ close button.
-- Per lift: a link "**Bench ›**" → `/lifts/:id`, then its sets ("185 lbs × 5") with a green **PR** badge when `is_pr`. The machine is a small muted line above the first set on it, and again only if the next set is on a different machine (a `Fragment` per set).
+- A header with the long date (`formatLongDate`, e.g. "Friday, Sep 25"), a summary ("4 sets, 4 PRs", "1 set", or "Nothing logged"), and a close button (an SVG X, `aria-label="Close"`).
+- Per lift: a link, the name followed by a [`ChevronRight`](#chevronright), → `/lifts/:id`, then its sets ("185 lbs × 5") with a green **PR** badge when `is_pr`. The machine is a small muted line above the first set on it, and again only if the next set is on a different machine (a `Fragment` per set).
 
-**Layout:** `position: fixed`, just above the tab bar (`bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom))`), max 50vh tall and scrollable, with rounded top corners and a shadow. The PR badge uses the fixed green `#1a7f37`, matching the "New best" banner.
+**Layout:** `position: fixed`, just above the tab bar (`bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom))`), max 50vh tall and scrollable, with rounded top corners and a shadow. The PR badge is a pill in `--pr` / `--on-pr`, the same as on the Today cards and the "New best" banner.
 
 ---
 
@@ -137,7 +146,7 @@ The panel that appears when you tap a calendar square.
 
 **File:** [`components/EditItem.tsx`](../../frontend/src/components/EditItem.tsx)
 
-A small muted **Edit** button that opens a panel to rename, archive or unarchive a muscle group, lift or machine.
+A small muted **pencil** button (`aria-label="Edit <name>"`, a 48px tap target) that opens a panel to rename, archive or unarchive a muscle group, lift or machine. It's an icon rather than the word "Edit" because, in a machine card's header, the word sat right after the date and read as part of it.
 
 | Prop | Type | Meaning |
 | --- | --- | --- |
@@ -167,7 +176,7 @@ A small muted **Edit** button that opens a panel to rename, archive or unarchive
 | --- | --- | --- |
 | `sets` | `WorkoutSet[]` | A machine group's history, newest first |
 
-Each set is a full-width `Link` to `/lifts/:liftId/sets/:setId` (the edit page). It's a three-column grid: the date (or "No date"), "185 lbs × 5" (with `~` if approximate), and a `›` chevron. Notes, if any, go on a second line.
+Each set is a full-width `Link` to `/lifts/:liftId/sets/:setId` (the edit page). It's a three-column grid: the date (or "No date"), "185 lbs × 5" (with `~` if approximate), and a [`ChevronRight`](#chevronright). The date column is 6.5em and never wraps, so it still fits once old dates carry their year. Notes, if any, go on a second line.
 
 ---
 
@@ -189,9 +198,9 @@ One card per machine on the lift page.
    - `last_performed_on` (`formatDate`),
    - an `EditItem` for real machines only (renaming a machine affects every lift that uses it).
 2. **Per unit:** a unit heading (only if the card has more than one unit), then:
-   - `RecordLine` rows: **`185 lbs × 5`** in large text, the date muted and spaced 10px after it (`Sep 25`), and `1RM 216` on the right (hidden for plates),
+   - `RecordLine` rows: **`185 lbs × 5`** in large text, the date muted and spaced 10px after it (`Sep 25`), and `1RM 216` on the right (hidden for plates). On a narrow phone the date drops under the set as a whole; it never breaks in the middle,
    - a `ProgressChart` if `progress.length >= 2` and the unit isn't plates, keyed by `progress.length` so it resets to the newest point when a session is added.
-3. A **"History (n)" / "Hide history"** toggle, and the `HistoryList` when open.
+3. A **"History (n)" / "Hide history"** toggle as the card's footer (it runs edge to edge, so the whole bottom strip is the button), and the `HistoryList` under it when open.
 
 **`RecordLine`** is a tiny component in the same file (only used here).
 
@@ -265,7 +274,7 @@ low/high = data min/max ∓ 15% of the range   (∓ 5 when every value is equal,
 - The first and last dates are labelled along the bottom.
 - Each point is a visible circle (radius 3.5, or 5.5 when selected) plus an invisible radius-14 **hit circle**, so small points are easy to tap.
 
-**Caption:** "EST. 1RM" (or "HEAVIEST") on the left. On the right, the selected session: the date muted (`captionDate`), then "185 lbs × 5 **→ 216**".
+**Caption:** the selected session. On the left "EST. 1RM **216**"; on the right the set it came from, "185 lbs × 5 on Sep 25" (the date muted, `captionDate`). On a narrow phone the right part wraps under the left.
 
 ---
 
@@ -357,7 +366,7 @@ The weekly split editor on the Settings page.
 **Behaviour:**
 - `toDraft(split)` converts the server shape into the draft shape.
 - `hasChanges = JSON.stringify(draft) !== JSON.stringify(toDraft(split))`. **Save split** is enabled only when there are changes.
-- **Day rows:** the day name, a summary ("Chest, Triceps" or "Rest") and an SVG chevron that turns to point up while the day is open (`chevronOpen`, 150ms), listed **Sunday first** (`DISPLAY_ORDER = [6, 0, 1, …, 5]`) to match the calendar. Only the display order changes: the draft and the API still use Monday = 0. Tapping a row opens/closes that day's chips.
+- **Day rows:** the day name, a summary ("Chest, Triceps" or "Rest"; it wraps onto a second line rather than being cut off) and an SVG chevron that turns to point up while the day is open (`chevronOpen`, 150ms), listed **Sunday first** (`DISPLAY_ORDER = [6, 0, 1, …, 5]`) to match the calendar. Only the display order changes: the draft and the API still use Monday = 0. Tapping a row opens/closes that day's chips.
 - **Chips:** one per muscle group, `aria-pressed` when selected (filled accent). Tapping toggles it in the draft.
 - **Save:** `useUpdateSplit().mutateAsync({days: draft.map((ids, weekday) => ({weekday, muscle_group_ids: ids}))})` (always all 7 days), then closes the open day and shows "Split saved.".
 - The summary only names **visible** groups, so ids of archived groups in the saved split are silently ignored.
@@ -401,7 +410,7 @@ The bottom navigation bar, fixed to the screen's bottom on every page.
 | `groupId` | `number` | The Today tab it's on, so logging returns to that tab |
 
 Renders an `<article>` card:
-- **Header:** the lift name (a link to the lift page), an amber **Plateau** pill if flagged, and **✓ Done** on the right once you've logged a set today (the card also gets an accent border).
+- **Header:** the lift name (a link to the lift page), an amber **Plateau** pill if flagged, and a drawn check mark with **Done** on the right once you've logged a set today (the card also gets an accent border).
 - The machine name, muted. Every row below is for this machine.
 - A `<dl>` (description list) of rows, each a label and a value:
   - **Today:** today's sets, if any, with PR badges.

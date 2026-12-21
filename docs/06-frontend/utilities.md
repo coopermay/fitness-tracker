@@ -6,7 +6,7 @@ Small, mostly pure helper modules at the top of [`frontend/src/`](../../frontend
 | --- | --- |
 | [`format.ts`](#formatts) | `formatDate`, `formatLongDate`, `formatWeight`, `formatReps`, `todayIsoDate` |
 | [`dates.ts`](#datests) | `parseIsoDate`, `toIsoDate`, `addDays`, `startOfWeek`, `currentWeekday` |
-| [`calendar.ts`](#calendarts) | `CalendarWeek`, `buildWeeks`, `heatLevel` |
+| [`calendar.ts`](#calendarts) | `CalendarWeek`, `buildWeeks`, `bestDay`, `trainingWeekdays`, `splitStreak`, `heatLevel` |
 | [`records.ts`](#recordsts) | `lastUnitFor` |
 | [`flash.ts`](#flashts) | `FlashMessage`, `LiftPageState` (types only) |
 | [`tabs.ts`](#tabsts) | `TAB_PATHS`, `tabIndex`, `SlideState`, `slideStateFor` |
@@ -26,13 +26,15 @@ Small, mostly pure helper modules at the top of [`frontend/src/`](../../frontend
 
 | Function | Example | Notes |
 | --- | --- | --- |
-| `formatDate(iso)` | `"2026-09-25"` → `"Sep 25"`; `"2025-12-01"` → `"Dec 1, 2025"` | Adds the year only if it isn't the current year. `en-US` locale. |
-| `formatLongDate(iso)` | `"2026-09-25"` → `"Friday, Sep 25"` | Used by the calendar's day panel. Adds the year if not the current year. |
+| `formatDate(iso)` | `"2026-09-25"` → `"Sep 25"`; `"2025-12-01"` → `"Dec 1, 2025"` | Adds the year only when it's needed (see below). `en-US` locale. |
+| `formatLongDate(iso)` | `"2026-09-25"` → `"Friday, Sep 25"` | Used by the calendar's day panel. Same rule for the year. |
 | `formatWeight(value, unit)` | `185, 'lbs'` → `"185 lbs"`; `72.5` → `"72.5 lbs"`; `8, 'plates'` → `"8 plates"`; `1, 'plates'` → `"1 plate"` | JSON numbers print without a trailing `.0` |
 | `formatReps(reps, approximate)` | `7, true` → `"7~"`; `7, false` → `"7"` | |
 | `todayIsoDate()` | → `"2026-10-02"` | Today in the **browser's** timezone. Used as the date input's default, for insights' `today`, and as the calendar's "today". |
 
 `todayIsoDate()` reads the clock. Calling it during render is fine in practice; a page left open past midnight picks up the new day on its next re-render.
+
+**When a date gets its year** (`needsYear`, private to the file): only when it's in another calendar year **and** more than six months (183 days) from now. So on January 5, 2027 a set from December still reads "Dec 16", and by August 2027 it reads "Dec 16, 2026". Going by the calendar year alone would add ", 2026" to every date in the app on New Year's Day. Checked with the browser clock set to both dates.
 
 ---
 
@@ -72,9 +74,12 @@ JavaScript's `getDay()` counts from **Sunday = 0**, so `startOfWeek` just goes b
 ### `bestDay(days) → CalendarDay | null`
 The day with the most PRs; ties go to more sets, then to the most recent (the API sends days newest first, and only a strictly better day replaces the current pick). `null` until there's a PR. Used by Insights' Best day card.
 
-### `splitStreak(trainedDates, trainingWeekdays, todayIso, firstIso) → Streak`
+### `trainingWeekdays(split, muscleGroups) → Set<number>`
+The weekdays you train on (Monday = 0): the split's days with at least one muscle group that isn't archived. Used by the calendar's streak and by the "6 days a week" note on Settings' Weekly split row.
+
+### `splitStreak(trainedDates, trainingDays, todayIso, firstIso) → Streak`
 Planned training days hit in a row, and the best run (`{current, best}`). Walks every day from the first set to today:
-- a weekday not in `trainingWeekdays` (a rest day) is skipped, so training on it neither counts nor breaks anything,
+- a weekday not in `trainingDays` (a rest day) is skipped, so training on it neither counts nor breaks anything,
 - a planned day with a set adds one,
 - a planned day without one resets the run to 0, **except today**, which isn't over yet.
 

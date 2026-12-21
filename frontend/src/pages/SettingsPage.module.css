@@ -1,5 +1,5 @@
 .title {
-  margin: 12px 0 20px;
+  margin: 8px 0 16px;
   font-size: 1.5rem;
 }
 
@@ -49,26 +49,48 @@
   font-weight: 600;
 }
 
-/* A full-width row that opens another page, with a chevron on the right */
-.linkRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 52px;
-  padding: 0 14px;
+/* The settings with their own page, as one card with a row each */
+.links {
+  margin-top: 32px;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
+}
+
+/* A row: the name, the current choice (muted, on the right), a chevron */
+.linkRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 10px 0 14px;
   color: var(--text);
   font-weight: 600;
   text-decoration: none;
+}
+
+.linkRow + .linkRow {
+  border-top: 1px solid var(--border);
 }
 
 .linkRow:active {
   background: var(--surface-pressed);
 }
 
+.linkValue {
+  flex: 1;
+  min-width: 0; /* lets a long value shorten with "…" */
+  overflow: hidden;
+  color: var(--text-muted);
+  font-weight: normal;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .linkRow svg {
+  flex-shrink: 0;
   color: var(--text-muted);
 }
 

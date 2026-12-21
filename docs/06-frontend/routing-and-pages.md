@@ -36,7 +36,7 @@ The entry point loaded by `index.html`.
 
 **Data:** `useLogin()`.
 
-- "Lift Tracker" heading, then a form with **Username** and **Password** and a full-width **Log in** button ("Logging in…" while pending). No tab bar.
+- The app icon (`/icon.svg`, 72px with rounded corners; decorative, so `alt=""`) above a "Lift Tracker" heading, then a form with **Username** and **Password** and a full-width **Log in** button ("Logging in…" while pending). No tab bar.
 - Both fields may be left blank (that's the owner's login), so there's no "required" check. There's deliberately no hint about it either, because strangers can see this page.
 - Inputs use `autoComplete="username"` / `"current-password"` so password managers can fill them, and the username has `autoCapitalize="none"` and `autoCorrect="off"` so iOS doesn't turn `mom` into `Mom` (usernames ignore case anyway; passwords don't).
 - A wrong login shows the API's message, "Wrong username or password", as an `role="alert"` line above the button.
@@ -134,12 +134,12 @@ Numbers worked out from your body stats and your lifts. (Not to be confused with
 **Data:** `useBody(todayIsoDate())`, `useSettings()` (units and sex), `useStrengthStandards()` (the guide), `useCalendar()` (Best day).
 
 1. "Insights".
-2. **Setup prompt** (dashed card) while body stats are missing: "Add your sex, height… in Settings → Body stats to see everything here" (or "…your calories" when only the calorie inputs are missing), linking to `/settings/body`.
+2. **Setup prompt** (dashed card) while body stats are missing: "Add your sex, height… in Body stats to see everything here" (or "…your calories" when only the calorie inputs are missing), linking to `/settings/body`. The prompt, the score card and the Best day card sit in one `.cards` column with 12px between them, so the spacing is the same whichever of them show.
 3. **Strength score card** (accent border and tint): the 0–100 score in large type, the level ("Intermediate"), and "Strength score out of 100, from 3 graded lifts". Shown once a lift is graded.
    - **Best day** card right after it (shown once you've set a PR, whether or not body stats are filled in): "Best day / Sunday, Oct 11" on the left, "**7 PRs** / 7 sets" on the right, from [`bestDay`](utilities.md#bestdaydays--calendarday--null) over the calendar data. It links to `/calendar?day=…`, which opens that day.
 4. **Your numbers:** a `<dl>` card with **Maintenance**, Cut (−500), Lean bulk (+300), **Protein**, and **Water** ("90 fl oz a day", with "105 fl oz on training days" as a smaller second line; litres on metric). `Stat` takes an optional `note` for that second line. (Age and resting calories were removed at the user's request.)
 5. **Relative strength:** lifts strongest first. Each row has two lines a side: on the left the name (with a level pill such as "Intermediate" for graded lifts) over the machine, which shortens with "…" if long; on the right the ratio ("1.26×") over the set it came from ("185 lbs × 6"). Rows link to the lift page, where the machine can be changed. The hint explains this, and asks for sex when grades need it.
-6. **Which lifts get a grade?**: an in-file `StandardsGuide`, built on a native `<details>`/`<summary>` (it opens and closes on tap without any React state). It explains the matching rule, then lists the barbell and dumbbell standards from `useStrengthStandards()`: each lift's name, the words its name needs (and the excluded variations), and the ratios for each level for your sex (both sexes if it isn't set). Each "Level N×" stays on one line.
+6. **Which lifts get a grade?**: an in-file `StandardsGuide`, built on a native `<details>`/`<summary>` (it opens and closes on tap without any React state). The summary row has a chevron that turns over while it's open (CSS only: `.guide[open] .guideSummary svg`); the browser's own triangle is hidden. It explains the matching rule, then lists the barbell and dumbbell standards from `useStrengthStandards()`: each lift's name, the words its name needs (and the excluded variations), and the ratios for each level for your sex (both sexes if it isn't set). Each "Level N×" stays on one line.
 7. A footnote naming the formulas and saying the standards are approximate and not age-adjusted.
 
 ---
@@ -183,6 +183,7 @@ The list of muscle groups. It's the app's landing page.
    - on the left, the name, with a small **TODAY** label above it if it's in today's split (the row gets `.today`: accent tint + border),
    - on the right half, `<BodyFigure region={regionForMuscleGroup(name)} sex={settings.sex} />`, fading in from the left (`mask-image`) so it blends into the row. The name is limited to the left half so it never runs into the figure.
 4. The heading reads **Lift Tracker** in the accent colour.
+5. With no muscle groups at all, it says "No muscle groups yet. Add one in Settings." with a link.
 
 **Layout:** rows are 100px tall so the figure is big enough to read at a glance. That means Home scrolls a little once there are more than about six groups, which the owner chose over smaller figures (see [Design decisions → 44](../01-overview/design-decisions.md#44-home-rows-with-anatomical-figures)).
 
@@ -208,7 +209,7 @@ A muscle group's lifts, with last-performed dates, plateau badges, rename/archiv
 - **Header:** `BackLink` "‹ Muscle groups" → `/`, then a title row with the name and an `EditItem`.
   - Rename calls `PATCH /muscle-groups/:id`.
   - Archive confirms, PATCHes `{archived: true}`, then navigates home.
-- **Lift list:** each row links to `/lifts/:id` and shows the name, an amber **Plateau** pill if flagged, and the last date (`formatDate`) or "—". If there are none: "No lifts yet."
+- **Lift list:** one bordered card with a row per lift, like the lists on Insights. Each row links to `/lifts/:id` and shows the name, an amber **Plateau** pill if flagged, and the last date (`formatDate`) or "—". If there are none, the card isn't drawn: just "No lifts yet."
 - **Add lift:** `AddByName` ("+ Add lift", placeholder "Lift name, e.g. Hammer curl"). The API is idempotent, so typing an existing lift's name (any case) just returns it.
 
 ---
@@ -318,7 +319,7 @@ A GitHub-style activity heatmap turned vertical: one row per week (Sunday to Sat
 | `weeks` | `buildWeeks(todayIsoDate(), earliest)` (see [utilities](utilities.md#calendarts)) |
 
 **Rendering:**
-1. Heading "Calendar", then `StreakStats` (in the same file): one banner card (as wide as the grid), "**6** day streak" on the left with the number in the accent colour and "Best 12" muted on the right, from [`splitStreak`](utilities.md#splitstreaktraineddates-trainingweekdays-todayiso-firstiso--streak). Training weekdays are the split's days with at least one non-archived muscle group. With no split it shows "Set up your weekly split to track a streak." linking to `/settings/split`. (The old "156 sets and 152 PRs over 64 days" line was removed at the user's request.)
+1. Heading "Calendar", then `StreakStats` (in the same file): one banner card (as wide as the grid), "**6** day streak" on the left with the number in the accent colour and "Best 12" muted on the right, from [`splitStreak`](utilities.md#splitstreaktraineddates-trainingdays-todayiso-firstiso--streak). Training weekdays come from [`trainingWeekdays`](utilities.md#trainingweekdayssplit-musclegroups--setnumber): the split's days with at least one non-archived muscle group. With no split it shows "Set up your weekly split to track a streak." linking to `/settings/split`. (The old "156 sets and 152 PRs over 64 days" line was removed at the user's request.)
 2. A CSS grid with 8 columns: month label + Sun…Sat.
    - A header row: an empty corner, then the letters `S M T W T F S`.
    - Per week, a `<Fragment key={week.days[0]}>` with the month label cell and 7 cells. Days after today are empty `<span>`s. Other days are a `DaySquare` button.
@@ -337,18 +338,19 @@ A GitHub-style activity heatmap turned vertical: one row per week (Sunday to Sat
 
 **File:** [`pages/SettingsPage.tsx`](../../frontend/src/pages/SettingsPage.tsx) · **Route:** `/settings` (tab 4) · **Styles:** `SettingsPage.module.css`
 
-**Data:** `useSettings()` (blocks), `useUpdateSettings()`, `useCreateMuscleGroup()`, `useMe()`, `useLogout()`.
+**Data:** `useSettings()` (blocks), `useUpdateSettings()`, `useCreateMuscleGroup()`, `useMe()`, `useLogout()`, plus `useSplit()` and `useMuscleGroups()` for the Weekly split row's note (they don't block; the note is blank until they load).
 
 **Sections**, in this order:
 1. **Muscle groups.** A hint ("New muscle groups appear on the Home screen."), then `AddByName` ("+ Add muscle group"). After adding, it shows "“Name” is on the Home screen." because the new tile isn't visible from here.
-2. **Weekly split.** A hint, then an "Edit weekly split ›" row that opens [SplitPage](#splitpage).
-3. **Theme.** A hint, then a "Change theme ›" row that opens [ThemePage](#themepage).
-4. **Body stats.** Your saved height and weight as the hint (`5'10", 165 lbs`, via `formatHeight`/`formatBodyweight` from [`body.ts`](utilities.md#bodyts)), or a description if none, then an "Edit body stats ›" row that opens [BodyPage](#bodypage).
-5. **Default unit.** A segmented control (lbs / kg / plates). Tapping calls `updateSettings.mutate({default_unit})`. The update is optimistic (the cache changes before the server answers), so the selection moves instantly.
-6. **Target reps.** Two `<select>`s (1–20), "6 to 8 reps", saving `{rep_range_min}` / `{rep_range_max}` on change. Options that would cross the other end are disabled. The hint names the move-up point (max + 1). Errors from either control show "Couldn't save: …".
-7. **Account.** "Logged in as mom." (or "Logged in as the owner." for the blank username), then a full-width **Log out** button (`.logout`, error-coloured text). It asks `window.confirm('Log out on this phone?')`, then `logout.mutate()`. Other devices stay logged in.
+2. **One card with three rows**, each opening its own page and showing the current choice, muted, on the right:
+   - **Weekly split** → [SplitPage](#splitpage): "6 days a week" (from [`trainingWeekdays`](utilities.md#trainingweekdayssplit-musclegroups--setnumber)), or "Not set".
+   - **Theme** → [ThemePage](#themepage): "Black, Blue" (the base's label from `THEME_BASES`, then the accent).
+   - **Body stats** → [BodyPage](#bodypage): `5'10", 165 lbs` (via `formatHeight`/`formatBodyweight` from [`body.ts`](utilities.md#bodyts)), or "Not set".
+3. **Default unit.** A segmented control (lbs / kg / plates). Tapping calls `updateSettings.mutate({default_unit})`. The update is optimistic (the cache changes before the server answers), so the selection moves instantly.
+4. **Target reps.** Two `<select>`s (1–20), "6 to 8 reps", saving `{rep_range_min}` / `{rep_range_max}` on change. Options that would cross the other end are disabled. The hint names the move-up point: "Once you get 9 reps, the goal moves up to the next weight" (max + 1). Errors from either control show "Couldn't save: …".
+5. **Account.** "Logged in as mom." (or "Logged in as the owner." for the blank username), then a full-width **Log out** button (`.logout`, error-coloured text). It asks `window.confirm('Log out on this phone?')`, then `logout.mutate()`. Other devices stay logged in.
 
-The three rows use `SettingsLink` (in the same file): a `Link` styled `.linkRow` with a chevron.
+The three rows use `SettingsLink` (in the same file; props `to`, `label`, `value`): a `Link` styled `.linkRow` with the value (`.linkValue`, which shortens with "…" if it's long) and a [`ChevronRight`](components.md#chevronright). They used to be three separate sections, each with a heading, a hint and an "Edit …" row; see [Design decisions → 46](../01-overview/design-decisions.md#46-second-polish-pass-quieter-controls-one-list-style).
 
 There's no back link: Settings is a tab, reached from the tab bar.
 

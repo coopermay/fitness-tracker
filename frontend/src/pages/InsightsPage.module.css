@@ -1,11 +1,23 @@
 .title {
-  margin: 8px 0 12px;
+  margin: 8px 0 16px;
   font-size: 1.5rem;
+}
+
+/* The cards at the top: setup prompt, strength score, best day */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .sectionLabel {
   margin: 24px 0 4px;
   font-size: 1rem;
+}
+
+/* With no cards at the top, the first heading sits right under the title */
+.cards:empty + .sectionLabel {
+  margin-top: 0;
 }
 
 .hint {
@@ -19,7 +31,6 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 4px;
   padding: 14px 16px;
   border: 1px solid var(--accent);
   border-radius: var(--radius);
@@ -49,7 +60,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 12px;
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -220,10 +230,27 @@
 .guideSummary {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   min-height: var(--tap-size);
   padding: 0 14px;
   font-weight: 600;
   cursor: pointer;
+  list-style: none; /* our own chevron replaces the browser's triangle */
+}
+
+.guideSummary::-webkit-details-marker {
+  display: none; /* the same, for Safari */
+}
+
+.guideSummary svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform 150ms;
+}
+
+.guide[open] .guideSummary svg {
+  transform: rotate(180deg);
 }
 
 .guide[open] .guideSummary {
@@ -270,6 +297,7 @@
 
 .thresholds th {
   color: var(--text-muted);
+  font-size: 0.75rem; /* "Intermediate" fits its quarter of the row with room to spare */
   font-weight: normal;
   text-align: left;
 }

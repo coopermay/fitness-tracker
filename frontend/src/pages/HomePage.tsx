@@ -39,6 +39,12 @@ export function HomePage() {
     <>
       <h1 className={styles.title}>Lift Tracker</h1>
 
+      {ordered.length === 0 && (
+        <p className={styles.empty}>
+          No muscle groups yet. Add one in <Link to="/settings">Settings</Link>.
+        </p>
+      )}
+
       {/* .map() turns each item into a piece of UI. React needs a unique
           `key` on each one to track which item is which between renders. */}
       <ul className={styles.list}>

@@ -1,5 +1,5 @@
 .title {
-  margin: 8px 0 12px;
+  margin: 8px 0 16px;
   font-size: 1.5rem;
 }
 
@@ -47,8 +47,8 @@
 }
 
 .flashRecord {
-  background: #1a7f37; /* same as the lift page's "New best" banner */
-  color: #ffffff;
+  background: var(--pr);
+  color: var(--on-pr);
   font-size: 1.15rem;
 }
 
@@ -113,4 +113,8 @@
   color: var(--accent);
   font-weight: 600;
   text-decoration: none;
+}
+
+.restLink:active {
+  background: var(--surface-pressed);
 }

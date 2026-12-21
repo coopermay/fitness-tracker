@@ -157,7 +157,7 @@ A log of the significant choices made while building Lift Tracker: what was deci
 **Consequences:** Every new nested page gets swipe-back for free by using `BackLink`. In mobile Safari (not the installed app), the browser's own edge-swipe can also go back through history; started away from the screen edge, the app's swipe is used.
 
 ## 31. The weekly split and theme have their own pages
-**Decision:** Settings shows "Edit weekly split ›" and "Change theme ›" rows that open `/settings/split` and `/settings/theme`, instead of the editors inline. Settings is ordered muscle groups, weekly split, theme, default unit (the user's order).
+**Decision:** Settings shows rows for the weekly split and the theme that open `/settings/split` and `/settings/theme`, instead of the editors inline. Settings is ordered muscle groups, weekly split, theme, default unit (the user's order). (Since [decision 46](#46-second-polish-pass-quieter-controls-one-list-style) the rows sit together in one card and show the current choice.)
 **Why:** The user asked for it. It keeps Settings short as it grows.
 **Consequences:** The routes are nested under `/settings`, so the Settings tab stays highlighted there. Both pages have a `BackLink`, so swiping right returns to Settings.
 
@@ -230,6 +230,18 @@ A log of the significant choices made while building Lift Tracker: what was deci
 **Decision:** The calendar's streak is the number of training days from the weekly split hit in a row (any set that day counts); rest days are skipped, and today doesn't break it until it's over. It shows the current run and the best, in place of the old totals line. Insights shows a Best day: the day with the most PRs (ties to more sets), linking to that day on the calendar. Plates lifts get no progress chart. On Today, the "n/m" counts and ✓ on the group pills are gone, and a group with nothing trained in 6 weeks shows its lifts directly.
 **Why:** The owner's choices. A weekly streak was offered but a split-based one matches how they train; plain days-in-a-row would reset on every rest day. The plates chart plotted the heaviest plate count, which rarely changes, so it drew a flat line while the reps went up; hiding it was preferred over plotting a plate-count 1RM or reps. Best day and the streak are worked out in the browser from data the app already loads (`GET /calendar`, the split), so there's no new endpoint.
 **Consequences:** The streak uses today's split for all past days, so changing the split rewrites the history it judges; people without a split see a link to set one up. `GET /lifts/{id}/records` still returns `progress` for plates; the app just doesn't draw it.
+
+## 46. Second polish pass: quieter controls, one list style
+**Decision:** A second review of the whole interface, aimed at consistency rather than new features:
+- **Settings:** Weekly split, Theme and Body stats are one card of three rows, each showing its current choice ("6 days a week", "Black, Blue", `5'10", 165 lbs`). Before, each was its own section with a heading, a hint and a row that repeated the heading ("Edit weekly split").
+- **Edit is a pencil icon**, not the word. In a machine card's header the word followed the date ("Dec 15 Edit") and read as one phrase.
+- **Lists look the same everywhere:** the lifts in a muscle group are one card, like the lists on Insights and in the split. The machine card's History button is the card's footer, edge to edge.
+- **Dates carry the year only when needed:** another calendar year *and* more than six months away. The old rule (any other calendar year) would have added ", 2026" to every date on January 1.
+- **No symbol shorthand in text:** the chart caption reads "Est. 1RM 222" and "155 lbs × 13 on Dec 15" (was "155 lbs × 13 → 222"); Insights says "divided by" and links to "Body stats" (was "÷" and "Settings → Body stats"). Chevrons, the close X and the Done check are drawn SVGs, not font characters ("›", "✕", "✓"), which every phone draws differently.
+- **Small things:** page titles sit at the same height on every tab; buttons dim when pressed; the focused field is outlined in the accent; PR badges are one pill in one green (`--pr`); a split day shows all its muscle groups instead of "Biceps, Triceps, Forear…"; on a 320px phone a record's date no longer breaks in the middle.
+
+**Why:** The user asked for another full pass to make the app look more professional and clean. Each item was something that differed between pages for no reason, repeated itself, or would have got worse by itself (the dates).
+**Consequences:** New rows that open a page use `ChevronRight`; new lists use the bordered-card look; new text avoids "→", "÷" and "+" as shorthand, as well as the dots from [decision 43](#43-no-dot-separators-in-the-interface). There are no automated frontend tests, so the date rule was checked by hand with the browser clock set to January and August 2027.
 
 ---
 

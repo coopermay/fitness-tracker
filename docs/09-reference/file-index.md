@@ -238,6 +238,7 @@ When you add, rename or delete a file, update this page.
 | `components/AuthGate.tsx` | Login or waiting page until this device is logged in | [Components](../06-frontend/components.md#authgate) |
 | `components/BackLink.tsx` + `.module.css` | Back pill | [Components](../06-frontend/components.md#backlink) |
 | `components/BodyFigure.tsx` + `.module.css` | Anatomical figure zoomed onto a muscle group | [Components](../06-frontend/components.md#bodyfigure) |
+| `components/ChevronRight.tsx` | The arrow on rows that open another page | [Components](../06-frontend/components.md#chevronright) |
 | `components/DayDetails.tsx` + `.module.css` | Calendar day panel | [Components](../06-frontend/components.md#daydetails) |
 | `components/EditItem.tsx` + `.module.css` | Rename/archive panel | [Components](../06-frontend/components.md#edititem) |
 | `components/HistoryList.tsx` + `.module.css` | Set history rows | [Components](../06-frontend/components.md#historylist) |

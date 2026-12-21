@@ -35,15 +35,19 @@
   color: var(--text-muted);
 }
 
+/* The negative margins line the X itself up with the panel's padding */
 .close {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
   width: var(--tap-size);
   height: var(--tap-size);
-  margin: -12px -12px 0 0;
+  margin: -12px -14px 0 0;
+  padding: 0;
   border: none;
   background: none;
   color: var(--text-muted);
-  font: inherit;
-  font-size: 1.1rem;
 }
 
 .lifts {
@@ -59,10 +63,18 @@
 .liftName {
   display: inline-flex;
   align-items: center;
+  gap: 2px;
   min-height: 36px;
   color: var(--text);
   font-weight: 600;
   text-decoration: none;
+}
+
+/* The chevron after the name */
+.liftName svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
 }
 
 .sets {
@@ -87,11 +99,12 @@
   font-size: 0.85rem;
 }
 
+/* Same pill as on the Today cards, in the "New best" banner's green */
 .prBadge {
   padding: 1px 8px;
   border-radius: 999px;
-  background: #1a7f37; /* same green as the "New best" banner */
-  color: #ffffff;
-  font-size: 0.75rem;
+  background: var(--pr);
+  color: var(--on-pr);
+  font-size: 0.7rem;
   font-weight: 700;
 }

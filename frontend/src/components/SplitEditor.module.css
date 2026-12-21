@@ -36,12 +36,11 @@
   font-weight: 600;
 }
 
+/* Wraps onto a second line when a day has many muscle groups */
 .summary {
   flex: 1;
-  overflow: hidden;
+  padding: 8px 0;
   color: var(--text-muted);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .chevron {
