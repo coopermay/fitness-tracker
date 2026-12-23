@@ -49,6 +49,14 @@ export function LiftPage() {
   const strengthMachineId =
     pending.strength_machine_id !== undefined ? pending.strength_machine_id : lift.strength_machine_id
   const muscleGroupId = pending.muscle_group_id ?? lift.muscle_group_id
+  const alsoWorksIds = pending.also_works_ids ?? lift.also_works_ids
+  // Tapping a muscle group adds it to "also works", or takes it off.
+  function toggleAlsoWorks(groupId: number) {
+    const next = alsoWorksIds.includes(groupId)
+      ? alsoWorksIds.filter((id) => id !== groupId)
+      : [...alsoWorksIds, groupId]
+    updateLift.mutate({ id: lift.id, changes: { also_works_ids: next } })
+  }
   // The groups you can move it to. Its own group is listed even if archived.
   const groupChoices = muscleGroups.data?.some((group) => group.id === lift.muscle_group_id)
     ? muscleGroups.data
@@ -114,6 +122,37 @@ export function LiftPage() {
             ))}
           </select>
         </label>
+      )}
+
+      {/* Other muscles it trains, for the body map on Insights. */}
+      {muscleGroups.data && (
+        <div className={styles.pick}>
+          <span id="also-works-label">
+            Also works
+            <span className={styles.pickHint}>
+              Other muscles this lift trains. They count as half a set on Insights.
+            </span>
+          </span>
+          <div className={styles.chips} role="group" aria-labelledby="also-works-label">
+            {muscleGroups.data
+              .filter((group) => group.id !== muscleGroupId)
+              .map((group) => {
+                const selected = alsoWorksIds.includes(group.id)
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    className={selected ? styles.chipSelected : styles.chip}
+                    aria-pressed={selected}
+                    disabled={updateLift.isPending}
+                    onClick={() => toggleAlsoWorks(group.id)}
+                  >
+                    {group.name}
+                  </button>
+                )
+              })}
+          </div>
+        </div>
       )}
 
       {weightedMachines.length >= 2 && (

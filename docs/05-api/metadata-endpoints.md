@@ -22,7 +22,7 @@ Every metadata object has:
 | `archived` | boolean | |
 | `created_at` | string (ISO 8601 UTC) | |
 
-Lifts add `muscle_group_id` and `strength_machine_id` (the machine used for relative strength; `null` = automatic); machines add `gym_id`.
+Lifts add `muscle_group_id`, `strength_machine_id` (the machine used for relative strength; `null` = automatic) and `also_works_ids` (other muscle groups it works, `[]` by default); machines add `gym_id`.
 
 ### Shared PATCH body (`MetadataUpdate`)
 
@@ -154,6 +154,7 @@ Archiving a muscle group hides it from Home. Its lifts and sets are untouched.
     "created_at": "2026-10-01T02:23:48.475907Z",
     "muscle_group_id": 1,
     "strength_machine_id": null,
+    "also_works_ids": [5, 8],
     "last_performed_on": "2026-09-25"
   }
 ]
@@ -183,6 +184,7 @@ The same name in a **different** muscle group is a different lift (e.g. *Curl* u
 
 Body: [`MetadataUpdate`](#shared-patch-body-metadataupdate), plus two optional fields:
 - `muscle_group_id`: **moves** the lift to that muscle group. Its sets go with it (they belong to the lift), so its history, records and charts are unchanged. The target can't already have a lift with the same name (checked case-insensitively, using the new name if one is sent too).
+- `also_works_ids`: **replaces** the list of other muscle groups the lift works (send `[]` to clear it). Repeats and the lift's own group are dropped. The [body map](calendar-split-insights.md#insights) counts these as half a set.
 - `strength_machine_id`: the machine whose numbers count for [relative strength](body.md) on Insights. Send a machine id to pick it, or `null` to go back to automatic (the machine trained on the most days).
 
 Leaving a field out changes nothing. Name uniqueness is checked within the lift's (new) muscle group.
@@ -190,7 +192,7 @@ Leaving a field out changes nothing. Name uniqueness is checked within the lift'
 | Status | When |
 | --- | --- |
 | 200 | Updated; returns the lift |
-| 404 | No lift with that id, no muscle group with that `muscle_group_id`, or no machine with that `strength_machine_id` (or one of them is another user's) |
+| 404 | No lift with that id, no muscle group with that `muscle_group_id` or one of the `also_works_ids`, or no machine with that `strength_machine_id` (or one of them is another user's) |
 | 409 | Another lift in the same (or target) muscle group already uses the name |
 | 422 | Blank or too-long name |
 

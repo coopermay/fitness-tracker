@@ -153,8 +153,8 @@ Each `muscle_group_sets` entry:
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `muscle_group_id` | integer | The muscle group (it may be archived) |
-| `last_7_days` | integer | Sets dated in the 7 days up to and including `today` |
-| `previous_7_days` | integer | Sets dated in the 7 days before those |
+| `last_7_days` | number | Sets dated in the 7 days up to and including `today` |
+| `previous_7_days` | number | Sets dated in the 7 days before those |
 
 `plateaued_lift_ids` is sorted ascending. Both lists may contain archived ids; the UI only shows visible items.
 
@@ -166,14 +166,14 @@ curl -s "localhost:8000/api/insights?today=2026-10-01"
   "plateaued_lift_ids": [2, 7],
   "muscle_group_sets": [
     {"muscle_group_id": 1, "last_7_days": 3, "previous_7_days": 2},
-    {"muscle_group_id": 3, "last_7_days": 0, "previous_7_days": 4}
+    {"muscle_group_id": 3, "last_7_days": 0.5, "previous_7_days": 4}
   ]
 }
 ```
 
 ### Rules in brief
 - **Plateau:** a lift you haven't trained in the last 21 days is never flagged. Any PR in the window clears it. The PR rule is the calendar's.
-- **Sets per muscle group:** a set counts for its lift's muscle group, on the date it was done. Rolling windows, not calendar weeks: with `today` = Oct 1, the last 7 days are Sep 25 to Oct 1 and the 7 before are Sep 18 to 24. Undated sets, and sets dated after `today`, aren't counted. Sets on archived lifts are.
+- **Sets per muscle group:** a set counts 1 for its lift's muscle group and 0.5 for each group the lift [also works](metadata-endpoints.md#update-a-lift), on the date it was done, so counts can be halves (`4.5`). Rolling windows, not calendar weeks: with `today` = Oct 1, the last 7 days are Sep 25 to Oct 1 and the 7 before are Sep 18 to 24. Undated sets, and sets dated after `today`, aren't counted. Sets on archived lifts are.
 
 A worked example is in [Domain logic → insights.py](../04-backend/domain-logic.md#insightspy).
 

@@ -72,7 +72,7 @@ There's no PATCH for gyms yet: multi-gym management is a future feature.
 | --- | --- | --- |
 | `list_lifts(session, muscle_group_id=None, include_archived=False)` | `GET /lifts` | Custom query (below) adding `last_performed_on` |
 | `create_lift(body: LiftCreate, session, response)` | `POST /lifts` | `get_or_404(MuscleGroup, body.muscle_group_id)`, then `create_or_restore(Lift, name, muscle_group_id=…)` |
-| `update_lift(lift_id, body: LiftUpdate, session)` | `PATCH /lifts/{id}` | If `muscle_group_id` is sent and differs, checks the group is the user's (404) and that it has no lift with the (new) name (`find_by_name`, 409), then moves the lift. If `strength_machine_id` was **sent** (`body.model_fields_set`), checks the machine exists (404) unless it's `null`, and sets it. Then `update_item(..., muscle_group_id=lift.muscle_group_id)` for the name/archived part, which commits. |
+| `update_lift(lift_id, body: LiftUpdate, session)` | `PATCH /lifts/{id}` | If `muscle_group_id` is sent and differs, checks the group is the user's (404) and that it has no lift with the (new) name (`find_by_name`, 409), then moves the lift. If `also_works_ids` is sent, checks each group is the user's (404) and stores them without repeats. Either way the lift's own group is then removed from `also_works_ids` (so a move onto one of them drops it). If `strength_machine_id` was **sent** (`body.model_fields_set`), checks the machine exists (404) unless it's `null`, and sets it. Then `update_item(..., muscle_group_id=lift.muscle_group_id)` for the name/archived part, which commits. |
 | `get_lift_records(lift_id, session)` | `GET /lifts/{id}/records` | Loads the lift, its sets, and the machines those sets reference, including archived ones, then `build_lift_records` |
 
 ### The `list_lifts` query
@@ -156,7 +156,7 @@ Weekday range (0–6) is validated by the `SplitDayBody` schema (`ge=0, le=6`) b
 
 | Handler | Route | Behaviour |
 | --- | --- | --- |
-| `get_insights(session, today: date \| None = None)` | `GET /insights` | `today = today or date.today()`. Loads the user's sets and each of their lifts' muscle group (archived lifts too), and returns `Insights(plateaued_lift_ids=plateaued_lift_ids(sets, today), muscle_group_sets=muscle_group_sets(sets, group_of_lift, today))`. |
+| `get_insights(session, today: date \| None = None)` | `GET /insights` | `today = today or date.today()`. Loads the user's sets and each of their lifts' muscle group and also-works groups (archived lifts too), and returns `Insights(plateaued_lift_ids=plateaued_lift_ids(sets, today), muscle_group_sets=muscle_group_sets(sets, groups_of_lift, today))`. |
 
 The frontend always passes `today` from the phone. The server-date fallback exists for manual use (e.g. in `/docs`).
 

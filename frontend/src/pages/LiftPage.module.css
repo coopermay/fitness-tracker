@@ -82,6 +82,34 @@
   font-weight: 600;
 }
 
+/* "Also works": one pill per muscle group, filled when chosen (like the split editor's) */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip,
+.chipSelected {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+}
+
+.chip {
+  border: 1px solid var(--border-strong);
+  background: none;
+  color: var(--text);
+}
+
+.chipSelected {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
 .pickHint {
   display: block;
   color: var(--text-muted);

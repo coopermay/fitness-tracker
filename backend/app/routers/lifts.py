@@ -65,6 +65,12 @@ def update_lift(lift_id: int, body: LiftUpdate, session: SessionDep, user: Curre
                 detail=f"'{clash.name}' is already a lift in that muscle group (id {clash.id})",
             )
         lift.muscle_group_id = body.muscle_group_id
+    if body.also_works_ids is not None:
+        for group_id in body.also_works_ids:
+            get_or_404(session, MuscleGroup, group_id, user.id)
+        lift.also_works_ids = list(dict.fromkeys(body.also_works_ids))  # repeats dropped, order kept
+    # Its own group isn't "also" (this also covers a move onto one of them).
+    lift.also_works_ids = [group_id for group_id in lift.also_works_ids if group_id != lift.muscle_group_id]
     # model_fields_set tells "sent as null" (back to automatic) from "not sent".
     if "strength_machine_id" in body.model_fields_set:
         if body.strength_machine_id is not None:

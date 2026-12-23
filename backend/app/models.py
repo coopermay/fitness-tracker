@@ -12,8 +12,9 @@ from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, Index, Numeric, func, text
+from sqlalchemy import CheckConstraint, Column, DateTime, Index, Integer, Numeric, func, text
 from sqlalchemy import Enum as SAEnum
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlmodel import Field, SQLModel
 
 
@@ -157,6 +158,14 @@ class Lift(MetadataBase, table=True):
     # The machine whose numbers count for relative strength on Insights, since
     # numbers differ machine to machine. Null = automatic (the most-used one).
     strength_machine_id: int | None = Field(default=None, foreign_key="machines.id")
+    # Other muscle groups the lift works (Leg press: glutes, hamstrings). The
+    # body map on Insights counts its sets as half a set for each of them.
+    # An array rather than a join table: muscle groups are never deleted (only
+    # archived), so an id here can't go missing.
+    also_works_ids: list[int] = Field(
+        default_factory=list,
+        sa_column=Column(ARRAY(Integer), nullable=False, server_default="{}"),
+    )
 
 
 class Machine(MetadataBase, table=True):

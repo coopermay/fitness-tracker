@@ -122,6 +122,7 @@ When you add, rename or delete a file, update this page.
 | `migrations/README` | Alembic's one-line placeholder | [Migrations](../03-database/migrations.md#files) |
 | `migrations/versions/0001_initial_schema.py` | All core tables, the enum, the settings row | [Migrations](../03-database/migrations.md#0001_initial_schemapy-revision-ba7a79739cdb) |
 | `migrations/versions/0002_split_days.py` | The `split_days` table | [Migrations](../03-database/migrations.md#0002_split_dayspy-revision-0002_split_days) |
+| `migrations/versions/0009_lift_also_works.py` | `lifts.also_works_ids` | [Migrations](../03-database/migrations.md#0009_lift_also_workspy-revision-0009_lift_also_works) |
 | `migrations/versions/0008_login_approval.py` | Approval columns on `login_sessions` | [Migrations](../03-database/migrations.md#0008_login_approvalpy-revision-0008_login_approval) |
 | `migrations/versions/0007_users.py` | `users`, `login_sessions`, `user_id` on every data table, settings per user | [Migrations](../03-database/migrations.md#0007_userspy-revision-0007_users) |
 | `migrations/versions/0006_lift_strength_machine.py` | `lifts.strength_machine_id` + FK | [Migrations](../03-database/migrations.md#0006_lift_strength_machinepy-revision-0006_lift_strength_machine) |
@@ -143,7 +144,7 @@ When you add, rename or delete a file, update this page.
 | `tests/conftest.py` | Fixtures: test DB, migrations, truncation, the owner, `outbox`, `client`, `anonymous_client`, `mom_client` | [Testing](../08-testing/testing.md#test-infrastructure-testsconftestpy) |
 | `tests/test_health.py` | 1 | [Testing](../08-testing/testing.md#test_healthpy-1) |
 | `tests/test_auth.py` | 59 | [Testing](../08-testing/testing.md#test_authpy-59-logins-approvals-and-separate-data) |
-| `tests/test_metadata.py` | 18 | [Testing](../08-testing/testing.md#test_metadatapy-18-idempotent-create-archive-rename-move) |
+| `tests/test_metadata.py` | 21 | [Testing](../08-testing/testing.md#test_metadatapy-21-idempotent-create-archive-rename-move-also-works) |
 | `tests/test_records.py` | 19 | [Testing](../08-testing/testing.md#test_recordspy-19-epley-records-new-best-flag-progress) |
 | `tests/test_sets.py` | 7 | [Testing](../08-testing/testing.md#test_setspy-7-set-validation) |
 | `tests/test_settings.py` | 5 | [Testing](../08-testing/testing.md#test_settingspy-5) |
@@ -151,7 +152,7 @@ When you add, rename or delete a file, update this page.
 | `tests/test_today.py` | 14 | [Testing](../08-testing/testing.md#test_todaypy-14) |
 | `tests/test_calendar.py` | 6 | [Testing](../08-testing/testing.md#test_calendarpy-6) |
 | `tests/test_split.py` | 5 | [Testing](../08-testing/testing.md#test_splitpy-5) |
-| `tests/test_insights.py` | 7 | [Testing](../08-testing/testing.md#test_insightspy-7) |
+| `tests/test_insights.py` | 8 | [Testing](../08-testing/testing.md#test_insightspy-8) |
 
 ---
 

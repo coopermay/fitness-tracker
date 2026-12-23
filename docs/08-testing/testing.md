@@ -1,6 +1,6 @@
 # Testing
 
-How Lift Tracker is tested: the backend's automated pytest suite (167 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
+How Lift Tracker is tested: the backend's automated pytest suite (171 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
 
 ---
 
@@ -29,7 +29,7 @@ uv run pytest -k "plateau"                       # tests whose name matches
 uv run pytest -x                                 # stop at the first failure
 ```
 
-Expected output ends with `167 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
+Expected output ends with `171 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
 
 ---
 
@@ -116,7 +116,7 @@ Because tables are truncated **before** each test (not after), the last test's d
 | `test_new_user_gets_every_starter_muscle_group` | `add_starter_muscle_groups` on a new user adds the whole starter list, in order |
 | `test_starter_groups_skip_names_the_user_already_has` | A name the user has in any case, even archived, isn't added again (and stays archived); their other groups are kept |
 
-### `test_metadata.py` (18): idempotent create, archive, rename, move
+### `test_metadata.py` (21): idempotent create, archive, rename, move, also works
 | Test | Checks |
 | --- | --- |
 | `test_create_returns_201_for_new_item` | A new muscle group → 201 |
@@ -137,6 +137,9 @@ Because tables are truncated **before** each test (not after), the last test's d
 | `test_lift_moves_to_another_muscle_group_with_its_sets` | PATCH `muscle_group_id` → the lift is listed under the new group only, and its set history comes along |
 | `test_moving_onto_a_lift_with_the_same_name_is_409` | The target group has "squat" → 409, and the lift stays where it was |
 | `test_moving_to_an_unknown_or_other_users_muscle_group_is_404` | A missing group id, or Mom's group → 404 |
+| `test_also_works_is_saved_without_its_own_group_or_repeats` | New lifts start with `[]`; `[glutes, quads, hams, glutes]` on a Quads lift is saved as `[glutes, hams]`, and records return it |
+| `test_moving_a_lift_onto_a_group_it_also_works_drops_that_group` | Squat (Quads, also Glutes) moved to Glutes → `also_works_ids` is `[]` |
+| `test_also_works_with_an_unknown_or_other_users_group_is_404` | A missing id, or Mom's group → 404, and nothing is saved |
 
 ### `test_records.py` (19): Epley, records, new-best flag, progress
 | Test | Checks |
@@ -238,7 +241,7 @@ Uses `TODAY = "2026-10-01"` (a Thursday), Chest (Bench, Fly, Dips) and Back (Row
 | `test_unknown_muscle_group_is_404_and_changes_nothing` | 404 and the previous split is intact |
 | `test_invalid_weekdays_are_rejected` | Weekday 7 → 422; a repeated weekday → 422 |
 
-### `test_insights.py` (7)
+### `test_insights.py` (8)
 Uses `TODAY = "2026-10-01"`, so the 3-week window is Sep 11 – Oct 1, the last 7 days are Sep 25 – Oct 1 and the 7 before are Sep 18 – 24. Bench and Fly are under Chest, Row under Back.
 
 | Test | Checks |
@@ -250,6 +253,7 @@ Uses `TODAY = "2026-10-01"`, so the 3-week window is Sep 11 – Oct 1, the last 
 | `test_sets_are_counted_per_muscle_group_in_both_weeks` | Sets on both edges of each window count in the right one; two lifts in one group add up; a second group gets its own entry |
 | `test_sets_outside_the_two_weeks_or_undated_are_not_counted` | 15 days back, after today, and undated → no entries |
 | `test_sets_on_an_archived_lift_still_count` | Archiving the lift doesn't drop its recent sets |
+| `test_groups_a_lift_also_works_get_half_a_set` | Bench also working Back: 3 sets give Chest 2 + 1 and Back 1 + 0.5 |
 
 ---
 

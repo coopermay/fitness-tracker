@@ -195,3 +195,43 @@ def test_moving_to_an_unknown_or_other_users_muscle_group_is_404(client, mom_cli
 
     assert client.patch(f"/api/lifts/{lift}", json={"muscle_group_id": 999}).status_code == 404
     assert client.patch(f"/api/lifts/{lift}", json={"muscle_group_id": moms}).status_code == 404
+
+
+# --- Also works ---------------------------------------------------------------
+
+
+def test_also_works_is_saved_without_its_own_group_or_repeats(client):
+    quads = client.post("/api/muscle-groups", json={"name": "Quads"}).json()["id"]
+    glutes = client.post("/api/muscle-groups", json={"name": "Glutes"}).json()["id"]
+    hams = client.post("/api/muscle-groups", json={"name": "Hamstrings"}).json()["id"]
+    lift = client.post("/api/lifts", json={"name": "Leg press", "muscle_group_id": quads}).json()
+    assert lift["also_works_ids"] == []
+
+    body = {"also_works_ids": [glutes, quads, hams, glutes]}
+    response = client.patch(f"/api/lifts/{lift['id']}", json=body)
+
+    assert response.status_code == 200
+    assert response.json()["also_works_ids"] == [glutes, hams]
+    records = client.get(f"/api/lifts/{lift['id']}/records").json()
+    assert records["lift"]["also_works_ids"] == [glutes, hams]
+
+
+def test_moving_a_lift_onto_a_group_it_also_works_drops_that_group(client):
+    quads = client.post("/api/muscle-groups", json={"name": "Quads"}).json()["id"]
+    glutes = client.post("/api/muscle-groups", json={"name": "Glutes"}).json()["id"]
+    lift = client.post("/api/lifts", json={"name": "Squat", "muscle_group_id": quads}).json()["id"]
+    client.patch(f"/api/lifts/{lift}", json={"also_works_ids": [glutes]})
+
+    response = client.patch(f"/api/lifts/{lift}", json={"muscle_group_id": glutes})
+
+    assert response.json()["also_works_ids"] == []
+
+
+def test_also_works_with_an_unknown_or_other_users_group_is_404(client, mom_client):
+    quads = client.post("/api/muscle-groups", json={"name": "Quads"}).json()["id"]
+    lift = client.post("/api/lifts", json={"name": "Squat", "muscle_group_id": quads}).json()["id"]
+    moms = mom_client.post("/api/muscle-groups", json={"name": "Glutes"}).json()["id"]
+
+    assert client.patch(f"/api/lifts/{lift}", json={"also_works_ids": [999]}).status_code == 404
+    assert client.patch(f"/api/lifts/{lift}", json={"also_works_ids": [moms]}).status_code == 404
+    assert client.get(f"/api/lifts?muscle_group_id={quads}").json()[0]["also_works_ids"] == []

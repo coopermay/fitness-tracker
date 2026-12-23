@@ -22,8 +22,9 @@ def get_insights(session: SessionDep, user: CurrentUser, today: date | None = No
     today = today or date.today()
     sets = list(session.exec(select(WorkoutSet).where(WorkoutSet.user_id == user.id)))
     # Archived lifts are included: their recent sets were still trained.
-    lifts = session.exec(select(Lift.id, Lift.muscle_group_id).where(Lift.user_id == user.id))
+    lifts = session.exec(select(Lift).where(Lift.user_id == user.id))
+    groups_of_lift = {lift.id: (lift.muscle_group_id, lift.also_works_ids) for lift in lifts}
     return Insights(
         plateaued_lift_ids=plateaued_lift_ids(sets, today),
-        muscle_group_sets=muscle_group_sets(sets, dict(lifts.all()), today),
+        muscle_group_sets=muscle_group_sets(sets, groups_of_lift, today),
     )

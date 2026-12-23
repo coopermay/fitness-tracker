@@ -118,7 +118,7 @@ Home shows muscle groups in **creation order** (`id`), except that today's split
 
 An exercise. Belongs to exactly one muscle group.
 
-**Model:** `Lift(MetadataBase, table=True)` with extra `muscle_group_id: int` and `strength_machine_id: int | None`
+**Model:** `Lift(MetadataBase, table=True)` with extra `muscle_group_id: int`, `strength_machine_id: int | None` and `also_works_ids: list[int]`
 
 | Column | Type | Null | Default | Notes |
 | --- | --- | --- | --- | --- |
@@ -129,6 +129,7 @@ An exercise. Belongs to exactly one muscle group.
 | `created_at` | `timestamptz` | no | `now()` | |
 | `muscle_group_id` | `integer` | no | — | → `muscle_groups.id` |
 | `strength_machine_id` | `integer` | yes | — | → `machines.id`. The machine that counts for relative strength on Insights; null = automatic (most-used). Added in `0006_lift_strength_machine`. |
+| `also_works_ids` | `integer[]` | no | `'{}'` | Other muscle groups the lift works (→ `muscle_groups.id`, but an array has no foreign key). The body map on Insights counts them as half a set. Never contains the lift's own group. Added in `0009_lift_also_works`. |
 
 | Constraint / index | Definition |
 | --- | --- |
@@ -279,7 +280,7 @@ Alembic's bookkeeping: a single row with the revision id the database is at.
 
 | Column | Type | Notes |
 | --- | --- | --- |
-| `version_num` | `varchar(32)` | Primary key. The current head is `0008_login_approval`. |
+| `version_num` | `varchar(32)` | Primary key. The current head is `0009_lift_also_works`. |
 
 Never edit it by hand except to recover from a broken migration. See [Migrations](migrations.md).
 

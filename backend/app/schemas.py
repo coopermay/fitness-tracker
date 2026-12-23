@@ -87,6 +87,7 @@ class MuscleGroupRead(MetadataRead):
 class LiftRead(MetadataRead):
     muscle_group_id: int
     strength_machine_id: int | None
+    also_works_ids: list[int]
 
 
 class LiftListItem(LiftRead):
@@ -128,6 +129,10 @@ class LiftUpdate(MetadataUpdate):
 
     muscle_group_id: int | None = Field(default=None, description="Move to this muscle group.")
     strength_machine_id: int | None = None
+    also_works_ids: list[int] | None = Field(
+        default=None,
+        description="Replaces the other muscle groups the lift works. Its own group and repeats are dropped.",
+    )
 
 
 # --- Sets -------------------------------------------------------------------
@@ -266,9 +271,11 @@ class SplitBody(BaseModel):
 
 
 class MuscleGroupSets(BaseModel):
+    """A set counts 1 for its lift's own group and 0.5 for each group the lift also works."""
+
     muscle_group_id: int
-    last_7_days: int = Field(description="Sets dated in the 7 days up to and including today.")
-    previous_7_days: int = Field(description="Sets dated in the 7 days before those.")
+    last_7_days: float = Field(description="Sets dated in the 7 days up to and including today.")
+    previous_7_days: float = Field(description="Sets dated in the 7 days before those.")
 
 
 class Insights(BaseModel):

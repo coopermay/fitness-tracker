@@ -245,7 +245,8 @@ The lazy `useState` initialiser captures the message on the first render only. T
 5. A big **Log set** link → `/lifts/:id/log`.
 6. "No sets logged yet." or one `MachineCard` per `machine_groups` entry (key = machine id or `'no-machine'`).
 7. **Muscle group**: a `<select>` of the visible muscle groups (plus "Archived group" if the lift's own group is archived), bound to `lift.muscle_group_id`. Changing it sends `PATCH /lifts/{id}` with `muscle_group_id`, moving the lift with all its sets; the back link then points at the new group. Errors (e.g. a 409 when the target group already has a lift with that name) show "Couldn't save: …" under the selects.
-8. **Relative strength uses [machine]**, only when two or more machines have lbs/kg sets: a `<select>` of "Automatic (most used)" plus those machines, bound to `lift.strength_machine_id` (empty = automatic). Changing it sends `PATCH /lifts/{id}` with `strength_machine_id`; while that's pending the select shows the value being saved (`updateLift.variables`). It decides which machine's numbers [Insights](#insightspage) uses for this lift.
+8. **Also works**: one pill per visible muscle group except the lift's own, filled when chosen (like the split editor). Tapping one sends `PATCH /lifts/{id}` with the whole new `also_works_ids` list; the pills show the list being saved while it's pending, and are disabled until it finishes so two quick taps can't overwrite each other. A hint says they count as half a set on Insights.
+9. **Relative strength uses [machine]**, only when two or more machines have lbs/kg sets: a `<select>` of "Automatic (most used)" plus those machines, bound to `lift.strength_machine_id` (empty = automatic). Changing it sends `PATCH /lifts/{id}` with `strength_machine_id`; while that's pending the select shows the value being saved (`updateLift.variables`). It decides which machine's numbers [Insights](#insightspage) uses for this lift.
 
 ---
 

@@ -58,6 +58,7 @@ erDiagram
         timestamptz created_at "default now()"
         int muscle_group_id FK "required"
         int strength_machine_id FK "nullable, relative strength"
+        int_array also_works_ids "other muscle groups, default empty"
     }
     MACHINES {
         int id PK

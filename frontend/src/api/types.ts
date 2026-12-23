@@ -32,6 +32,8 @@ export interface Lift {
   muscle_group_id: number
   // The machine that counts for relative strength on Insights; null = automatic.
   strength_machine_id: number | null
+  // Other muscle groups it works; the body map counts them at half a set.
+  also_works_ids: number[]
 }
 
 // `extends` adds fields to an existing interface (like subclassing).
@@ -50,6 +52,7 @@ export interface MetadataUpdate {
 export interface LiftUpdate extends MetadataUpdate {
   muscle_group_id?: number
   strength_machine_id?: number | null
+  also_works_ids?: number[] // replaces the whole list
 }
 
 export interface Machine {
@@ -198,6 +201,8 @@ export interface Split {
 
 // --- GET /insights ---
 
+// A set counts 1 for its lift's own group and 0.5 for each group the lift also
+// works, so these can be halves ("4.5").
 export interface MuscleGroupSets {
   muscle_group_id: number
   last_7_days: number // sets dated in the 7 days up to and including today

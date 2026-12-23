@@ -233,7 +233,7 @@ The "Last 7 days" card on Insights: the body from the front and from the back, e
 
 **Rows:** the group's name, then on the right the change on the 7 days before, as a drawn arrow and the difference (a green up arrow and "1", or a red down arrow and "4"; left out when the two counts are equal), and the count ("3 sets", "1 set"; muted when 0). The arrow is an SVG with `role="img"` and an `aria-label` of "up" or "down", so it isn't colour alone that carries the meaning. The count comes first in the page's text, and CSS grid placement puts it in the right-hand column so the numbers line up. Each row links to `/muscle-groups/:id`.
 
-**Limit:** a lift belongs to one muscle group, so Bench shades the chest and not the triceps.
+**Counts can be halves:** sets on a lift count half for each group it also works, so a row can read "4.5 sets" and a change "1.5". The API does the counting; this component only shows it.
 
 ---
 

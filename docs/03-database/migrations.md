@@ -34,7 +34,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    base(("base<br/>empty")) --> m1["ba7a79739cdb<br/>0001_initial_schema"] --> m2["0002_split_days<br/>weekly split"] --> m3["0003_settings_theme<br/>theme settings"] --> m4["0004_settings_rep_range<br/>target rep range"] --> m5["0005_settings_body<br/>body stats"] --> m6["0006_lift_strength_machine<br/>relative-strength machine"] --> m7["0007_users<br/>logins, per-user data"] --> m8["0008_login_approval<br/>approve new logins"] --> head(("head"))
+    base(("base<br/>empty")) --> m1["ba7a79739cdb<br/>0001_initial_schema"] --> m2["0002_split_days<br/>weekly split"] --> m3["0003_settings_theme<br/>theme settings"] --> m4["0004_settings_rep_range<br/>target rep range"] --> m5["0005_settings_body<br/>body stats"] --> m6["0006_lift_strength_machine<br/>relative-strength machine"] --> m7["0007_users<br/>logins, per-user data"] --> m8["0008_login_approval<br/>approve new logins"] --> m9["0009_lift_also_works<br/>also works"] --> head(("head"))
 ```
 
 ### `0001_initial_schema.py` (revision `ba7a79739cdb`)
@@ -117,6 +117,15 @@ Created on 2026-12-19, hand-written. `down_revision = '0007_users'`.
 **Upgrade** adds five nullable columns to `login_sessions`: `approved_at`, `approval_token_hash` (with the unique constraint `login_sessions_approval_token_hash_key`), `approval_expires_at`, `user_agent` and `ip_address`. Existing sessions get `approved_at = created_at`, so devices that were already logged in stay logged in.
 
 **Downgrade** deletes logins still waiting for approval (they'd otherwise become logged in), then drops the constraint and the columns.
+
+### `0009_lift_also_works.py` (revision `0009_lift_also_works`)
+Created on 2026-12-22, hand-written. `down_revision = '0008_login_approval'`.
+
+**Upgrade** adds `lifts.also_works_ids`, an `integer[]` that isn't nullable and defaults to `'{}'`, so every existing lift starts with an empty list. No rows change otherwise.
+
+**Downgrade** drops the column, losing the lists.
+
+An array rather than a join table: muscle groups are never deleted (only archived), so a foreign key would protect against nothing, and the lift's other fields come back with it in one row.
 
 ---
 

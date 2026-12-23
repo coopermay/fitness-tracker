@@ -103,7 +103,7 @@ Bench (seed data), trimmed to two records and two history rows:
   "lift": {
     "id": 1, "name": "Bench", "archived": false,
     "created_at": "2026-10-01T02:23:48.475907Z", "muscle_group_id": 1,
-    "strength_machine_id": null
+    "strength_machine_id": null, "also_works_ids": [5, 8]
   },
   "machine_groups": [
     {

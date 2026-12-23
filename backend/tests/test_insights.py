@@ -94,3 +94,15 @@ def test_sets_on_an_archived_lift_still_count(client, ids):
     assert get_insights(client)["muscle_group_sets"] == [
         {"muscle_group_id": ids["back"], "last_7_days": 1, "previous_7_days": 0},
     ]
+
+
+def test_groups_a_lift_also_works_get_half_a_set(client, ids):
+    client.patch(f"/api/lifts/{ids['bench']}", json={"also_works_ids": [ids["back"]]})  # pretend
+    log_set(client, ids["bench"], 185, 5, "2026-10-01")
+    log_set(client, ids["bench"], 185, 5, "2026-09-30")
+    log_set(client, ids["bench"], 185, 5, "2026-09-20")
+
+    assert get_insights(client)["muscle_group_sets"] == [
+        {"muscle_group_id": ids["chest"], "last_7_days": 2, "previous_7_days": 1},
+        {"muscle_group_id": ids["back"], "last_7_days": 1, "previous_7_days": 0.5},
+    ]
