@@ -7,6 +7,7 @@ Small, mostly pure helper modules at the top of [`frontend/src/`](../../frontend
 | [`format.ts`](#formatts) | `formatDate`, `formatLongDate`, `formatWeight`, `formatReps`, `todayIsoDate` |
 | [`dates.ts`](#datests) | `parseIsoDate`, `toIsoDate`, `addDays`, `startOfWeek`, `currentWeekday` |
 | [`calendar.ts`](#calendarts) | `CalendarWeek`, `buildWeeks`, `bestDay`, `trainingWeekdays`, `splitStreak`, `heatLevel` |
+| [`homeOrder.ts`](#homeorderts) | `DROP_AFTER_DAYS`, `homeOrder` |
 | [`records.ts`](#recordsts) | `lastUnitFor` |
 | [`flash.ts`](#flashts) | `FlashMessage`, `LiftPageState` (types only) |
 | [`tabs.ts`](#tabsts) | `TAB_PATHS`, `tabIndex`, `SlideState`, `slideStateFor` |
@@ -91,6 +92,20 @@ if (setCount === 0 || maxSetCount === 0) return 0
 return Math.ceil((setCount / maxSetCount) * 4)
 ```
 Level 4 is reached by days with more than 75% of your busiest day's sets. Colours are the `--heat-0…4` tokens.
+
+---
+
+## homeOrder.ts
+
+**File:** [`frontend/src/homeOrder.ts`](../../frontend/src/homeOrder.ts) — the order of the muscle groups on Home, as a queue of what's due.
+
+### `homeOrder(groups, todaysIds, todayIso) → MuscleGroup[]`
+`groups` come from `GET /muscle-groups` (creation order, each with `last_performed_on`). The result is three blocks:
+1. **Today's split groups**, in creation order.
+2. **The queue:** groups never trained (newest first in the list, because an empty date sorts first), then the rest by `last_performed_on`, **oldest first**. A group is in the queue if its last set is at most `DROP_AFTER_DAYS` (30) days ago, or, if it's never been trained, if it was **added** at most 30 days ago.
+3. **Dropped:** everything else (nothing in the last 30 days), in creation order.
+
+The sorts are stable, so groups with the same date keep creation order; two groups trained on the same day can't be told apart by date. Checked cases (today = Dec 22): today's group first; then a group never trained, added Dec 1; then Dec 10, Dec 20; then trained Nov 1, and never trained but added Oct 1. A set exactly 30 days ago (Nov 22) stays, 31 days (Nov 21) drops.
 
 ---
 

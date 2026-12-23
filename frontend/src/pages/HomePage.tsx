@@ -4,6 +4,8 @@ import { BodyFigure } from '../components/BodyFigure'
 import { QueryStatus } from '../components/QueryStatus'
 import { regionForMuscleGroup } from '../bodyRegions'
 import { currentWeekday } from '../dates'
+import { todayIsoDate } from '../format'
+import { homeOrder } from '../homeOrder'
 import styles from './HomePage.module.css'
 
 export function HomePage() {
@@ -29,11 +31,8 @@ export function HomePage() {
   // Today's muscle groups from the weekly split.
   const todayWeekday = currentWeekday()
   const todaysIds = new Set(split.data.days.find((day) => day.weekday === todayWeekday)?.muscle_group_ids)
-  // Today's groups first, everything else after, each keeping its usual order.
-  const ordered = [
-    ...muscleGroups.data.filter((group) => todaysIds.has(group.id)),
-    ...muscleGroups.data.filter((group) => !todaysIds.has(group.id)),
-  ]
+  // Today's groups first, then what's due: least recently trained at the top.
+  const ordered = homeOrder(muscleGroups.data, todaysIds, todayIsoDate())
 
   return (
     <>

@@ -144,7 +144,7 @@ When you add, rename or delete a file, update this page.
 | `tests/conftest.py` | Fixtures: test DB, migrations, truncation, the owner, `outbox`, `client`, `anonymous_client`, `mom_client` | [Testing](../08-testing/testing.md#test-infrastructure-testsconftestpy) |
 | `tests/test_health.py` | 1 | [Testing](../08-testing/testing.md#test_healthpy-1) |
 | `tests/test_auth.py` | 59 | [Testing](../08-testing/testing.md#test_authpy-59-logins-approvals-and-separate-data) |
-| `tests/test_metadata.py` | 21 | [Testing](../08-testing/testing.md#test_metadatapy-21-idempotent-create-archive-rename-move-also-works) |
+| `tests/test_metadata.py` | 22 | [Testing](../08-testing/testing.md#test_metadatapy-22-idempotent-create-archive-rename-move-also-works) |
 | `tests/test_records.py` | 19 | [Testing](../08-testing/testing.md#test_recordspy-19-epley-records-new-best-flag-progress) |
 | `tests/test_sets.py` | 7 | [Testing](../08-testing/testing.md#test_setspy-7-set-validation) |
 | `tests/test_settings.py` | 5 | [Testing](../08-testing/testing.md#test_settingspy-5) |
@@ -197,6 +197,7 @@ When you add, rename or delete a file, update this page.
 | `src/format.ts` | Date/weight/reps formatting; `todayIsoDate` | [Utilities](../06-frontend/utilities.md#formatts) |
 | `src/dates.ts` | Local date maths; `currentWeekday` | [Utilities](../06-frontend/utilities.md#datests) |
 | `src/calendar.ts` | `buildWeeks`, `heatLevel` | [Utilities](../06-frontend/utilities.md#calendarts) |
+| `src/homeOrder.ts` | Home's muscle group order (today's split, then least recently trained, then not trained in 30 days) | [Utilities](../06-frontend/utilities.md#homeorderts) |
 | `src/records.ts` | `lastUnitFor` | [Utilities](../06-frontend/utilities.md#recordsts) |
 | `src/flash.ts` | Flash message types | [Utilities](../06-frontend/utilities.md#flashts) |
 | `src/tabs.ts` | Tab order and slide direction | [Utilities](../06-frontend/utilities.md#tabsts) |

@@ -84,6 +84,12 @@ class MuscleGroupRead(MetadataRead):
     pass
 
 
+class MuscleGroupListItem(MuscleGroupRead):
+    last_performed_on: date | None = Field(
+        description="The latest dated set on any of its lifts (archived ones too), or null."
+    )
+
+
 class LiftRead(MetadataRead):
     muscle_group_id: int
     strength_machine_id: int | None

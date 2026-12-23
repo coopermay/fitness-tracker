@@ -67,7 +67,7 @@ TypeScript descriptions of the JSON the API sends and receives. **They're checke
 | `ThemeBase` | `ThemeBase` | `'system' \| 'light' \| 'dark' \| 'black' \| 'navy'` |
 | `ThemeAccent` | `ThemeAccent` | `'blue' \| 'green' \| … \| 'gold'` (8 colours) |
 | `DateString` | — | Alias for `string`: `"YYYY-MM-DD"` dates and ISO timestamps |
-| `MuscleGroup` | `MuscleGroupRead` | |
+| `MuscleGroup` | `MuscleGroupListItem` | `last_performed_on` is optional: only `GET /muscle-groups` sends it |
 | `Lift` | `LiftRead` | Includes `strength_machine_id` (`null` = automatic) and `also_works_ids` |
 | `LiftListItem extends Lift` | `LiftListItem` | + `last_performed_on` |
 | `MetadataUpdate` | `MetadataUpdate` | `name?`, `archived?` |
@@ -144,7 +144,7 @@ Keeping keys in one object avoids typos and makes it obvious what can be invalid
 
 | Hook | Key | Endpoint | `staleTime` | Why |
 | --- | --- | --- | --- | --- |
-| `useMuscleGroups()` | `['muscle-groups']` | `GET /muscle-groups` | `Infinity` | Metadata; only changes through the app |
+| `useMuscleGroups()` | `['muscle-groups']` | `GET /muscle-groups` | `Infinity` | Metadata; only changes through the app. Also carries each group's last set date (Home's order), so set changes refresh it |
 | `useLifts(muscleGroupId)` | `['lifts', {muscleGroupId}]` | `GET /lifts?muscle_group_id=` | `Infinity` | Metadata (but `last_performed_on` changes with sets, so set mutations invalidate it) |
 | `useLiftRecords(liftId)` | `['lift-records', liftId]` | `GET /lifts/{id}/records` | default | Changes whenever a set changes |
 | `useCalendar()` | `['calendar']` | `GET /calendar` | default | Changes with sets |
@@ -165,7 +165,7 @@ Keeping keys in one object avoids typos and makes it obvious what can be invalid
 | `useCreateLift(muscleGroupId)` | `POST /lifts {name, muscle_group_id}` | invalidate `lifts` |
 | `useCreateMachine()` | `POST /machines {name, gym_id}` | invalidate `machines` |
 | `useUpdateMuscleGroup()` | `PATCH /muscle-groups/{id}` | invalidate `muscle-groups` (**not awaited**) |
-| `useUpdateLift()` | `PATCH /lifts/{id}` (a `LiftUpdate`: name, archived, `muscle_group_id`, `strength_machine_id`, `also_works_ids`) | invalidate `lifts`, `lift-records/{id}`, `calendar`, `today`, `body`, `insights` (a move or an also-works change changes the muscle map) (**not awaited**) |
+| `useUpdateLift()` | `PATCH /lifts/{id}` (a `LiftUpdate`: name, archived, `muscle_group_id`, `strength_machine_id`, `also_works_ids`) | invalidate `lifts`, `lift-records/{id}`, `calendar`, `today`, `body`, `insights` (a move or an also-works change changes the muscle map), `muscle-groups` (a move changes when a group was last trained) (**not awaited**) |
 | `useUpdateMachine()` | `PATCH /machines/{id}` | invalidate `machines`, **all** `lift-records`, `calendar` (**not awaited**) |
 | `useUpdateSettings()` | `PATCH /settings` with only the changed fields | **Optimistic:** `onMutate` merges the change into the cache immediately and returns the previous settings; `onError` puts them back; `onSuccess` writes the response (no refetch) |
 | `useUpdateSplit()` | `PUT /split` | `setQueryData(split, response)` + invalidate `insights` |
@@ -173,7 +173,7 @@ Keeping keys in one object avoids typos and makes it obvious what can be invalid
 | `useUpdateSet(liftId)` | `PATCH /sets/{id}` | `refreshAfterSetChange` (**awaited**) |
 | `useDeleteSet(liftId)` | `DELETE /sets/{id}` | `refreshAfterSetChange` (**awaited**) |
 
-`refreshAfterSetChange(queryClient, liftId)` invalidates `lift-records/{liftId}`, `lifts`, `calendar` and `insights` together and returns the combined promise.
+`refreshAfterSetChange(queryClient, liftId)` invalidates `lift-records/{liftId}`, `lifts`, `calendar`, `insights`, `today`, `body` and `muscle-groups` (Home's order) together and returns the combined promise.
 
 ### Awaited vs not awaited
 - **Set mutations return the promise** from `onSuccess`, so `mutateAsync()` resolves only **after** the refetch. The form then navigates back to an already-updated lift page.

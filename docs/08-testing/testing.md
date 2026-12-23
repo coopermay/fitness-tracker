@@ -1,6 +1,6 @@
 # Testing
 
-How Lift Tracker is tested: the backend's automated pytest suite (171 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
+How Lift Tracker is tested: the backend's automated pytest suite (172 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
 
 ---
 
@@ -29,7 +29,7 @@ uv run pytest -k "plateau"                       # tests whose name matches
 uv run pytest -x                                 # stop at the first failure
 ```
 
-Expected output ends with `171 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
+Expected output ends with `172 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
 
 ---
 
@@ -116,7 +116,7 @@ Because tables are truncated **before** each test (not after), the last test's d
 | `test_new_user_gets_every_starter_muscle_group` | `add_starter_muscle_groups` on a new user adds the whole starter list, in order |
 | `test_starter_groups_skip_names_the_user_already_has` | A name the user has in any case, even archived, isn't added again (and stays archived); their other groups are kept |
 
-### `test_metadata.py` (21): idempotent create, archive, rename, move, also works
+### `test_metadata.py` (22): idempotent create, archive, rename, move, also works
 | Test | Checks |
 | --- | --- |
 | `test_create_returns_201_for_new_item` | A new muscle group → 201 |
@@ -140,6 +140,7 @@ Because tables are truncated **before** each test (not after), the last test's d
 | `test_also_works_is_saved_without_its_own_group_or_repeats` | New lifts start with `[]`; `[glutes, quads, hams, glutes]` on a Quads lift is saved as `[glutes, hams]`, and records return it |
 | `test_moving_a_lift_onto_a_group_it_also_works_drops_that_group` | Squat (Quads, also Glutes) moved to Glutes → `also_works_ids` is `[]` |
 | `test_also_works_with_an_unknown_or_other_users_group_is_404` | A missing id, or Mom's group → 404, and nothing is saved |
+| `test_muscle_groups_list_their_latest_set_date` | `last_performed_on` is the latest dated set over the group's lifts (an archived lift's too, an undated set ignored); `null` with no sets |
 
 ### `test_records.py` (19): Epley, records, new-best flag, progress
 | Test | Checks |

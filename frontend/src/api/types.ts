@@ -22,6 +22,8 @@ export interface MuscleGroup {
   name: string
   archived: boolean
   created_at: DateString
+  // The latest dated set on any of its lifts. Only GET /muscle-groups sends it.
+  last_performed_on?: string | null
 }
 
 export interface Lift {

@@ -235,3 +235,24 @@ def test_also_works_with_an_unknown_or_other_users_group_is_404(client, mom_clie
     assert client.patch(f"/api/lifts/{lift}", json={"also_works_ids": [999]}).status_code == 404
     assert client.patch(f"/api/lifts/{lift}", json={"also_works_ids": [moms]}).status_code == 404
     assert client.get(f"/api/lifts?muscle_group_id={quads}").json()[0]["also_works_ids"] == []
+
+
+# --- Last trained, per muscle group ------------------------------------------
+
+
+def test_muscle_groups_list_their_latest_set_date(client):
+    legs = client.post("/api/muscle-groups", json={"name": "Legs"}).json()["id"]
+    client.post("/api/muscle-groups", json={"name": "Calves"})
+    squat = client.post("/api/lifts", json={"name": "Squat", "muscle_group_id": legs}).json()["id"]
+    press = client.post("/api/lifts", json={"name": "Leg press", "muscle_group_id": legs}).json()["id"]
+    for lift, day in [(squat, "2026-12-01"), (press, "2026-12-09"), (squat, None)]:
+        body = {"lift_id": lift, "weight_value": 100, "weight_unit": "lbs", "reps": 5, "performed_on": day}
+        client.post("/api/sets", json=body)
+    client.patch(f"/api/lifts/{press}", json={"archived": True})  # its sets still count
+
+    groups = client.get("/api/muscle-groups").json()
+
+    assert [(group["name"], group["last_performed_on"]) for group in groups] == [
+        ("Legs", "2026-12-09"),
+        ("Calves", None),
+    ]

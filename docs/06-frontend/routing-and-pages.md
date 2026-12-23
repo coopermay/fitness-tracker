@@ -179,7 +179,7 @@ The list of muscle groups. It's the app's landing page.
 
 **Behaviour:**
 1. Works out today's group ids: `split.data.days.find(d => d.weekday === currentWeekday())?.muscle_group_ids`.
-2. Orders rows as **today's groups first**, then everything else, each in creation order.
+2. Orders rows with [`homeOrder`](utilities.md#homeorderts): **today's groups first**, then a queue with the least recently trained at the top (and groups never trained, if added in the last 30 days, above them), then anything with no set in 30 days at the bottom. Logging a set refreshes the muscle groups, so the group you just trained moves down straight away.
 3. Renders a `<ul>` of full-width rows, 100px tall. Each row is a `<Link to="/muscle-groups/:id">` containing:
    - on the left, the name, with a small **TODAY** label above it if it's in today's split (the row gets `.today`: accent tint + border),
    - on the right half, `<BodyFigure region={regionForMuscleGroup(name)} sex={settings.sex} />`, fading in from the left (`mask-image`) so it blends into the row. The name is limited to the left half so it never runs into the figure.

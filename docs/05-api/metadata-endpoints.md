@@ -82,12 +82,12 @@ curl -s -X POST localhost:8000/api/gyms -H 'Content-Type: application/json' -d '
 | --- | --- | --- | --- |
 | `include_archived` | boolean | `false` | Include archived groups |
 
-**Response 200:** array of muscle groups, creation order (this is the Home-screen order, before today's split groups are moved to the top).
+**Response 200:** array of muscle groups in creation order, each with `last_performed_on`: the latest dated set on any of its lifts (archived lifts included), or `null`. Home builds its order from it ([`homeOrder`](../06-frontend/utilities.md#homeorderts)). `POST` and `PATCH` return a group without this field.
 
 ```json
 [
-  {"id": 1, "name": "Chest", "archived": false, "created_at": "2026-10-01T02:23:48.475907Z"},
-  {"id": 2, "name": "Back", "archived": false, "created_at": "2026-10-01T02:23:48.475907Z"}
+  {"id": 1, "name": "Chest", "archived": false, "created_at": "2026-10-01T02:23:48.475907Z", "last_performed_on": "2026-12-18"},
+  {"id": 8, "name": "Shoulders", "archived": false, "created_at": "2026-10-01T02:23:48.475907Z", "last_performed_on": null}
 ]
 ```
 

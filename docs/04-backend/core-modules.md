@@ -215,7 +215,8 @@ Full column/constraint reference: [Tables](../03-database/tables.md).
 | --- | --- | --- |
 | `MetadataRead(ReadModel)` | `id`, `name`, `archived`, `created_at` | Base for read models |
 | `GymRead` | (same) | `GET/POST /gyms` responses |
-| `MuscleGroupRead` | (same) | `GET/POST/PATCH /muscle-groups` responses |
+| `MuscleGroupRead` | (same) | `POST/PATCH /muscle-groups` responses |
+| `MuscleGroupListItem` | + `last_performed_on: date \| None` | `GET /muscle-groups` items |
 | `LiftRead` | + `muscle_group_id`, `strength_machine_id`, `also_works_ids` | `POST/PATCH /lifts` responses; `lift` in records |
 | `LiftListItem(LiftRead)` | + `last_performed_on: date \| None` | `GET /lifts` items |
 | `MachineRead` | + `gym_id` | `GET/POST/PATCH /machines`; `machine` in records |

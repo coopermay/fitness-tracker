@@ -8,7 +8,7 @@ All routers are mounted under `/api` by [`main.py`](core-modules.md#mainpy).
 | --- | --- | --- | --- | --- |
 | [`auth.py`](#authpy) | `/auth` | auth | POST login, POST logout, GET me, GET/POST approvals | `find_user`, `verify_password`, `start_session`, `find_login`, `end_session`, `send_approval_email` |
 | [`gyms.py`](#gymspy) | `/gyms` | gyms | GET, POST | `list_items`, `create_or_restore` |
-| [`muscle_groups.py`](#muscle_groupspy) | `/muscle-groups` | muscle groups | GET, POST, PATCH | `list_items`, `create_or_restore`, `get_or_404`, `update_item` |
+| [`muscle_groups.py`](#muscle_groupspy) | `/muscle-groups` | muscle groups | GET, POST, PATCH | `create_or_restore`, `get_or_404`, `update_item` |
 | [`lifts.py`](#liftspy) | `/lifts` | lifts | GET, POST, PATCH, GET records | `create_or_restore`, `get_or_404`, `update_item`, `build_lift_records` |
 | [`machines.py`](#machinespy) | `/machines` | machines | GET, POST, PATCH | `list_items`, `create_or_restore`, `get_or_404`, `update_item` |
 | [`sets.py`](#setspy) | `/sets` | sets | GET, POST, PATCH, DELETE | `get_or_404`, `previous_best_reps` |
@@ -60,7 +60,7 @@ There's no PATCH for gyms yet: multi-gym management is a future feature.
 
 | Handler | Route | Behaviour |
 | --- | --- | --- |
-| `list_muscle_groups(session, include_archived=False)` | `GET /muscle-groups` | `list_items(MuscleGroup, include_archived)` |
+| `list_muscle_groups(session, include_archived=False)` | `GET /muscle-groups` | One query: each group outer-joined to its lifts and their sets, with `max(sets.performed_on)` as `last_performed_on` (like `list_lifts`), creation order |
 | `create_muscle_group(body, session, response)` | `POST /muscle-groups` | `create_or_restore(MuscleGroup, body.name)` → 201 or 200 |
 | `update_muscle_group(muscle_group_id, body: MetadataUpdate, session)` | `PATCH /muscle-groups/{id}` | `get_or_404`, then `update_item(..., user_id=…)` (names are unique per user) |
 

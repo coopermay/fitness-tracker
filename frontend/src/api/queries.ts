@@ -286,8 +286,10 @@ export function useUpdateLift() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.calendar })
       void queryClient.invalidateQueries({ queryKey: queryKeys.today })
       void queryClient.invalidateQueries({ queryKey: queryKeys.body })
-      // Moving a lift changes which muscle group its sets count for.
+      // Moving a lift changes which muscle group its sets count for (the body
+      // map, and when each group was last trained, for Home's order).
       void queryClient.invalidateQueries({ queryKey: queryKeys.insights })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.muscleGroups })
     },
   })
 }
@@ -362,6 +364,7 @@ function refreshAfterSetChange(queryClient: QueryClient, liftId: number) {
     queryClient.invalidateQueries({ queryKey: queryKeys.insights }),
     queryClient.invalidateQueries({ queryKey: queryKeys.today }),
     queryClient.invalidateQueries({ queryKey: queryKeys.body }), // relative strength
+    queryClient.invalidateQueries({ queryKey: queryKeys.muscleGroups }), // Home's order
   ])
 }
 
