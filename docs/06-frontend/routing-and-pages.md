@@ -155,7 +155,7 @@ The gym screen, one muscle group at a time: your usual lifts with your best set 
 
 **Layout:**
 1. "Today". (No date or summary line: the user found them cluttering.)
-2. A flash banner when you come back from logging (the same `LiftPageState` mechanism as the lift page: copied into state once, then cleared from history, keeping `location.search` so the selected tab survives).
+2. A flash banner when you come back from logging (the same `LiftPageState` mechanism as the lift page: copied into state once, then cleared from history, keeping `location.search` so the selected tab survives). A PR also shows [`PrPopup`](components.md#prpopup) for Sadie.
 3. **Muscle group tabs:** a pill per group in today's split, just the name (the "*n*/*m*" counts and ✓ were removed at the user's request). The row scrolls sideways if needed and is marked `data-no-swipe`, so scrolling it doesn't change pages ([`useSwipe`](utilities.md#useswipets)).
 4. The selected group's `GroupSection`: a [`TodayLiftCard`](components.md#todayliftcard) per usual lift, and a dashed **Show all (*k* more)** toggle for `other_lifts`. If nothing in the group was trained in the last 6 weeks (no usual lifts), the other lifts show straight away, with no toggle; a group with no lifts at all says "No lifts in Chest yet." with an "Add one" link to the muscle group page. `key={group.id}` resets Show all when switching tabs.
 5. **Rest day** (no groups): "Rest day", "Next up: Back, Biceps on Saturday, Oct 17" (or a link to set up the split), and a "Browse muscle groups" link to Home.
@@ -241,7 +241,7 @@ The lazy `useState` initialiser captures the message on the first render only. T
 1. An `ApiError` with status 404 → `NotFoundPage`. Pending or other errors → `QueryStatus`.
 2. `BackLink` to `/muscle-groups/:muscle_group_id`.
 3. Title row: the lift name, "(archived)" if archived, and an `EditItem`. Archiving navigates back to the muscle group. Unarchive is offered for archived lifts.
-4. The flash banner, if any.
+4. The flash banner, if any, and [`PrPopup`](components.md#prpopup) when it's a PR (it shows only for Sadie).
 5. A big **Log set** link → `/lifts/:id/log`.
 6. "No sets logged yet." or one `MachineCard` per `machine_groups` entry (key = machine id or `'no-machine'`).
 7. **Muscle group**: a `<select>` of the visible muscle groups (plus "Archived group" if the lift's own group is archived), bound to `lift.muscle_group_id`. Changing it sends `PATCH /lifts/{id}` with `muscle_group_id`, moving the lift with all its sets; the back link then points at the new group. Errors (e.g. a 409 when the target group already has a lift with that name) show "Couldn't save: …" under the selects.

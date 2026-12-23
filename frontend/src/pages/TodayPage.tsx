@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useToday } from '../api/queries'
 import type { TodayGroup, TodayResponse } from '../api/types'
+import { PrPopup } from '../components/PrPopup'
 import { QueryStatus } from '../components/QueryStatus'
 import { TodayLiftCard } from '../components/TodayLiftCard'
 import type { LiftPageState } from '../flash'
@@ -42,6 +43,7 @@ export function TodayPage() {
           {flash.text}
         </p>
       )}
+      {flash?.isRecord && <PrPopup />}
 
       {selected === null ? (
         <RestDay next={data.next_training} />

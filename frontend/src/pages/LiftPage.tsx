@@ -5,6 +5,7 @@ import { useLiftRecords, useMuscleGroups, useUpdateLift } from '../api/queries'
 import { BackLink } from '../components/BackLink'
 import { EditItem } from '../components/EditItem'
 import { MachineCard } from '../components/MachineCard'
+import { PrPopup } from '../components/PrPopup'
 import { QueryStatus } from '../components/QueryStatus'
 import type { LiftPageState } from '../flash'
 import { NotFoundPage } from './NotFoundPage'
@@ -89,6 +90,7 @@ export function LiftPage() {
           {flash.text}
         </p>
       )}
+      {flash?.isRecord && <PrPopup />}
 
       <Link className={styles.logButton} to={`/lifts/${lift.id}/log`}>
         Log set

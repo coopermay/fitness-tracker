@@ -208,6 +208,7 @@ When you add, rename or delete a file, update this page.
 | `src/swipeBack.ts` | `SwipeBackContext`: where swiping right goes | [Utilities](../06-frontend/utilities.md#swipebackts) |
 | `src/bodyRegions.ts` | Muscle group name → body region; each region's parts of the drawings | [Utilities](../06-frontend/utilities.md#bodyregionsts) |
 | `src/bodyArt/figures.ts` | The four anatomical drawings (male/female, front/back) as SVG paths with bounding boxes, and `boundingBox` | [Components](../06-frontend/components.md#bodyfigure) |
+| `src/assets/sadie-gifs/*.gif` | The GIFs for Sadie's PR popup; every `.gif` here is picked up when the app is built | [Components](../06-frontend/components.md#prpopup) |
 | `src/bodyArt/LICENSE` | MIT license for the drawings (Hicham Elabbassi, react-native-body-highlighter) | [Design decisions](../01-overview/design-decisions.md#44-home-rows-with-anatomical-figures) |
 
 ### frontend/src/pages/
@@ -248,6 +249,7 @@ When you add, rename or delete a file, update this page.
 | `components/MachineCard.tsx` + `.module.css` | Per-machine card | [Components](../06-frontend/components.md#machinecard) |
 | `components/MachineCombobox.tsx` + `.module.css` | Machine picker | [Components](../06-frontend/components.md#machinecombobox) |
 | `components/MuscleMap.tsx` + `.module.css` | Body map of the last 7 days' sets, with a row per muscle group | [Components](../06-frontend/components.md#musclemap) |
+| `components/PrPopup.tsx` + `.module.css` | Sadie's PR popup (random GIF, "New PR!") | [Components](../06-frontend/components.md#prpopup) |
 | `components/ProgressChart.tsx` + `.module.css` | SVG line chart | [Components](../06-frontend/components.md#progresschart) |
 | `components/QueryStatus.tsx` | Loading / error line | [Components](../06-frontend/components.md#querystatus) |
 | `components/SetForm.tsx` + `.module.css` | Set form | [Components](../06-frontend/components.md#setform) |

@@ -15,6 +15,7 @@ Every reusable component in [`frontend/src/components/`](../../frontend/src/comp
 | [MachineCard](#machinecard) | One machine's records, chart and history | LiftPage |
 | [MachineCombobox](#machinecombobox) | Type-to-filter machine picker with "Add “name”" | SetForm |
 | [MuscleMap](#musclemap) | The whole body, each muscle shaded by its sets in the last 7 days, plus a row per muscle group | InsightsPage |
+| [PrPopup](#prpopup) | Sadie's easter egg: a dancing-animal GIF and "New PR!" when she logs a PR | LiftPage, TodayPage |
 | [ProgressChart](#progresschart) | Hand-drawn SVG line chart of est. 1RM per session | MachineCard |
 | [QueryStatus](#querystatus) | "Loading…" / "Couldn't load: …" | Most pages |
 | [SetForm](#setform) | The set form (log and edit) | LogSetPage, EditSetPage |
@@ -306,6 +307,18 @@ low/high = data min/max ∓ 15% of the range   (∓ 5 when every value is equal,
 - Each point is a visible circle (radius 3.5, or 5.5 when selected) plus an invisible radius-14 **hit circle**, so small points are easy to tap.
 
 **Caption:** the selected session. On the left "EST. 1RM **216**"; on the right the set it came from, "185 lbs × 5 on Sep 25" (the date muted, `captionDate`). On a narrow phone the right part wraps under the left.
+
+---
+
+## PrPopup
+
+**File:** [`components/PrPopup.tsx`](../../frontend/src/components/PrPopup.tsx) (no props)
+
+An easter egg for one user, Sadie: when she logs a PR, a popup covers the screen with a random GIF from [`assets/sadie-gifs/`](../../frontend/src/assets/sadie-gifs/) and **New PR!** under it. Everyone else just gets the usual "New best" banner.
+
+- **When:** the lift page and Today render `{flash?.isRecord && <PrPopup />}`, so it appears with the green "New best at X!" banner after saving a set that's a PR. The component itself checks that the logged-in username (`useMe()`) is `sadie`, case ignored, and that the folder has at least one GIF; otherwise it renders nothing.
+- **The GIFs:** `import.meta.glob('../assets/sadie-gifs/*.gif', { eager: true, query: '?url', import: 'default' })` is Vite's way to list files when the app is built. It gives each GIF's URL (the files themselves are only downloaded when shown), so adding or removing a GIF needs no code change, only a deploy. One is picked at random once, in a `useState` initializer, so it doesn't change on a re-render. Keep each GIF under about 5 MB.
+- **Closing:** a round X button on the card's corner (`aria-label="Close"`, focused when the popup opens), the hint "Tap anywhere to close", and a tap anywhere on the dark background or the card. It's a `role="dialog"` overlay above the tab bar (`z-index: 50`), fading in, with the card popping in slightly past full size (no animation with "reduce motion").
 
 ---
 
