@@ -219,6 +219,22 @@ cd backend && uv run python -m scripts.create_user mom mom                      
 ```
 The owner (blank username and password) is created by migration `0007_users`. Every new device, the owner's included, then needs approval from the emailed link. See [Logins](../05-api/auth.md).
 
+### Splitting Legs into single muscles (one-off)
+[`scripts/split_legs.py`](../../backend/scripts/split_legs.py) applied [design decision 48](../01-overview/design-decisions.md#48-one-muscle-per-group-from-a-starter-list-lifts-can-move) to the existing accounts, once, in December 2026:
+- every account got the starter muscle groups it didn't have,
+- the owner's Legs lifts moved to their own groups (Leg extension, Leg press, Pendulum Squat and Knee raises to Quads; Hamstring curl to Hamstrings; Hip thrust to Glutes; Calf raises to Calves),
+- the owner's lifts got their "also works" groups (e.g. Leg press: Glutes, Hamstrings; Bench: Triceps, Shoulders),
+- the owner's split became Sunday Quads, Calves, Abs and Wednesday Quads, Hamstrings, Abs, Glutes,
+- the owner's Legs was hidden (archived).
+
+Mom's and Sadie's lifts, sets and splits weren't touched. It runs in one transaction and stops without writing anything if the data isn't as expected (a lift missing, a name clash, Legs still holding a lift). Without `--apply` it only prints what it would do. A second run changes nothing.
+```bash
+scripts/backup.sh                                                                    # first, always
+docker compose exec backend uv run --no-sync python -m scripts.split_legs           # dry run
+docker compose exec backend uv run --no-sync python -m scripts.split_legs --apply   # save
+```
+Before it ran on the server, it was rehearsed on a copy of that day's data. Sets, lift names, machines, gyms, settings, users, logins, other users' lifts and splits, and the owner's other split days were fingerprinted before and after and were identical.
+
 ### Approval emails
 The backend reads its email settings from a `.env` file next to `docker-compose.yml` (git-ignored, so the App Password never reaches the repository):
 ```bash
