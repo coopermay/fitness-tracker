@@ -184,7 +184,7 @@ fitness-tracker/
 │   │   ├── main.py            FastAPI app; mounts routers under /api
 │   │   ├── db.py              Engine, sessions, DATABASE_URL
 │   │   ├── auth.py            Passwords, session cookie, CurrentUser
-│   │   ├── users.py           create_user, copy_muscle_groups
+│   │   ├── users.py           create_user, add_starter_muscle_groups
 │   │   ├── models.py          Tables (SQLModel)
 │   │   ├── schemas.py         API bodies (Pydantic)
 │   │   ├── names.py           Name normalisation and lookup

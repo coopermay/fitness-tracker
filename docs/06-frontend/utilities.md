@@ -215,7 +215,7 @@ The rounding steps are chosen so imperial values round-trip: 180 lbs saves as 81
 **File:** [`frontend/src/bodyRegions.ts`](../../frontend/src/bodyRegions.ts) — maps a muscle group's name to a body part for the [`BodyFigure`](components.md#bodyfigure) and the [`MuscleMap`](components.md#musclemap).
 
 ### `type BodyRegion`
-`'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'forearms' | 'abs' | 'glutes' | 'hamstrings' | 'calves' | 'legs'`
+`'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps' | 'forearms' | 'abs' | 'adductors' | 'glutes' | 'hamstrings' | 'calves' | 'quads' | 'arms' | 'legs'`
 
 ### `regionForMuscleGroup(name) → BodyRegion | null`
 Lower-cases the name, then returns the **first** region (in this order) whose keyword list has a word **contained** in it:
@@ -229,14 +229,19 @@ Lower-cases the name, then returns the **first** region (in this order) whose ke
 | 5 | triceps | `tricep` |
 | 6 | forearms | `forearm`, `grip`, `wrist` |
 | 7 | abs | `abs`, `abdom`, `core`, `oblique`, `belly`, `stomach` |
-| 8 | glutes | `glute`, `butt`, `hip` |
-| 9 | hamstrings | `hamstring` |
-| 10 | calves | `calf`, `calves` |
-| 11 | legs | `leg`, `quad`, `thigh` |
+| 8 | adductors | `adductor`, `inner thigh`, `groin` |
+| 9 | glutes | `glute`, `butt`, `hip`, `abductor` |
+| 10 | hamstrings | `hamstring` |
+| 11 | calves | `calf`, `calves` |
+| 12 | quads | `quad` |
+| 13 | arms | `arms` |
+| 14 | legs | `leg`, `thigh` |
 
-Examples: "Chest" → chest, "Lats" → back, "Rear delts" → shoulders, "Glutes" and "Butt" → glutes, "Hamstrings" → hamstrings, "Belly" → abs, "Cardio" → `null` (the torso with nothing lit). What each region lights up and how it's zoomed is in [BodyFigure](components.md#bodyfigure).
+Adductors comes before glutes so "Hip adductors" is the inner thigh; `quad` used to sit under legs, which lit the whole lower body for a "Quads" group. Arms and Legs are last: they're for people who keep one group for the whole limb, and a more specific word in the name wins.
+
+Examples: "Quads" → quads, "Hip adductors" → adductors, "Arms" → arms (but "Forearms" → forearms), "Chest" → chest, "Lats" → back, "Rear delts" → shoulders, "Glutes" and "Butt" → glutes, "Hamstrings" → hamstrings, "Belly" → abs, "Cardio" → `null` (the torso with nothing lit). What each region lights up and how it's zoomed is in [BodyFigure](components.md#bodyfigure).
 
 Because matching is substring-based and ordered, some names match earlier than you might expect (e.g. "Lower back & hips" → back). To change a mapping, edit the keyword lists or their order.
 
 ### `REGION_PARTS: Record<BodyRegion, string[]>`
-The parts of the drawings (their `slug` in `bodyArt/figures.ts`) that belong to each region, e.g. `back` → `trapezius`, `upper-back`, `lower-back`. Some parts only exist on the front or the back drawing, and each drawing lights the ones it has. `legs` covers the whole lower body, front and back (quads, inner thighs, shins, calves, hamstrings, glutes), for people who keep one "Legs" group. `BodyFigure` lights these parts in the accent colour; `MuscleMap` shades them by sets.
+The parts of the drawings (their `slug` in `bodyArt/figures.ts`) that belong to each region, e.g. `back` → `trapezius`, `upper-back`, `lower-back`. Some parts only exist on the front or the back drawing, and each drawing lights the ones it has. `legs` covers the whole lower body, front and back (quads, inner thighs, shins, calves, hamstrings, glutes), and `arms` the biceps, triceps and forearms, for people who keep one group for the whole limb. `BodyFigure` lights these parts in the accent colour; `MuscleMap` shades them by sets.

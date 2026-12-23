@@ -44,11 +44,15 @@ export function LiftPage() {
   const weightedMachines = machineGroups
     .filter((group) => group.units.some((unit) => unit.weight_unit !== 'plates'))
     .flatMap((group) => (group.machine ? [group.machine] : []))
-  // While saving, show the machine being saved (like the default unit in Settings).
+  // While saving, show the choice being saved (like the default unit in Settings).
+  const pending = updateLift.isPending ? updateLift.variables.changes : {}
   const strengthMachineId =
-    updateLift.isPending && updateLift.variables.changes.strength_machine_id !== undefined
-      ? updateLift.variables.changes.strength_machine_id
-      : lift.strength_machine_id
+    pending.strength_machine_id !== undefined ? pending.strength_machine_id : lift.strength_machine_id
+  const muscleGroupId = pending.muscle_group_id ?? lift.muscle_group_id
+  // The groups you can move it to. Its own group is listed even if archived.
+  const groupChoices = muscleGroups.data?.some((group) => group.id === lift.muscle_group_id)
+    ? muscleGroups.data
+    : [...(muscleGroups.data ?? []), { id: lift.muscle_group_id, name: 'Archived group' }]
 
   return (
     <>
@@ -92,11 +96,31 @@ export function LiftPage() {
         </div>
       )}
 
+      {/* Moving a lift takes all its sets along. */}
+      {muscleGroups.data && (
+        <label className={styles.pick}>
+          Muscle group
+          <select
+            className={styles.select}
+            value={muscleGroupId}
+            onChange={(event) =>
+              updateLift.mutate({ id: lift.id, changes: { muscle_group_id: Number(event.target.value) } })
+            }
+          >
+            {groupChoices.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
       {weightedMachines.length >= 2 && (
-        <label className={styles.strengthPick}>
+        <label className={styles.pick}>
           <span>
             Relative strength uses
-            <span className={styles.strengthHint}>
+            <span className={styles.pickHint}>
               Machines differ, so Insights compares you on one of them.
             </span>
           </span>
@@ -119,6 +143,7 @@ export function LiftPage() {
           </select>
         </label>
       )}
+      {updateLift.isError && <p className={styles.error}>Couldn't save: {updateLift.error.message}</p>}
     </>
   )
 }

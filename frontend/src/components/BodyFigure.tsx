@@ -29,10 +29,13 @@ const LOOKS: Record<BodyRegion, Look> = {
   triceps: { view: 'back', focus: ['triceps'] },
   forearms: { view: 'front', focus: ['forearm'] },
   abs: { view: 'front', focus: ['abs'] },
+  adductors: { view: 'front', focus: ['adductors'] },
   glutes: { view: 'back', focus: ['gluteal'] },
   hamstrings: { view: 'back', focus: ['hamstring'] },
   calves: { view: 'back', focus: ['calves'] },
-  // Zoomed out further than the rest, so the whole leg shows, thighs to calves.
+  quads: { view: 'front', focus: ['quadriceps'] },
+  // Zoomed out further than the rest, so the whole limb shows.
+  arms: { view: 'front', focus: ['biceps', 'forearm'], height: 600 },
   legs: { view: 'front', focus: ['quadriceps', 'calves'], height: 600 },
 }
 

@@ -123,8 +123,10 @@ class MetadataUpdate(BaseModel):
 
 
 class LiftUpdate(MetadataUpdate):
-    """Also picks the machine used for relative strength; null means automatic."""
+    """Also moves the lift to another muscle group (its sets go with it), and
+    picks the machine used for relative strength (null means automatic)."""
 
+    muscle_group_id: int | None = Field(default=None, description="Move to this muscle group.")
     strength_machine_id: int | None = None
 
 

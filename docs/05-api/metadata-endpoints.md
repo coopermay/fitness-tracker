@@ -181,13 +181,17 @@ The same name in a **different** muscle group is a different lift (e.g. *Curl* u
 ### Update a lift
 `PATCH /api/lifts/{lift_id}`
 
-Body: [`MetadataUpdate`](#shared-patch-body-metadataupdate), plus an optional `strength_machine_id`: the machine whose numbers count for [relative strength](body.md) on Insights. Send a machine id to pick it, or `null` to go back to automatic (the machine trained on the most days). Leaving it out changes nothing. Uniqueness is checked within the lift's muscle group. A lift **can't be moved** to another muscle group.
+Body: [`MetadataUpdate`](#shared-patch-body-metadataupdate), plus two optional fields:
+- `muscle_group_id`: **moves** the lift to that muscle group. Its sets go with it (they belong to the lift), so its history, records and charts are unchanged. The target can't already have a lift with the same name (checked case-insensitively, using the new name if one is sent too).
+- `strength_machine_id`: the machine whose numbers count for [relative strength](body.md) on Insights. Send a machine id to pick it, or `null` to go back to automatic (the machine trained on the most days).
+
+Leaving a field out changes nothing. Name uniqueness is checked within the lift's (new) muscle group.
 
 | Status | When |
 | --- | --- |
 | 200 | Updated; returns the lift |
-| 404 | No lift with that id, or no machine with that `strength_machine_id` |
-| 409 | Another lift in the same muscle group already uses the name |
+| 404 | No lift with that id, no muscle group with that `muscle_group_id`, or no machine with that `strength_machine_id` (or one of them is another user's) |
+| 409 | Another lift in the same (or target) muscle group already uses the name |
 | 422 | Blank or too-long name |
 
 Archived lifts disappear from the muscle group list. Their page (`/lifts/{id}`) still works, showing "(archived)" with an **Unarchive** button.

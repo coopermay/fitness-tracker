@@ -126,8 +126,9 @@ The cookie is `Secure`, so browsers only send it over HTTPS. `http://localhost` 
 | Name | What it is |
 | --- | --- |
 | `DEFAULT_GYM_NAME` | `"Main gym"` |
-| `create_user(session, username, password)` | Adds the user (username trimmed, password hashed), their settings row (all defaults) and one gym. Flushes; the caller commits. |
-| `copy_muscle_groups(session, from_user_id, to_user_id)` | Copies the other user's **non-archived** muscle group names, in order. Returns the names. |
+| `STARTER_MUSCLE_GROUPS` | Chest, Back, Shoulders, Biceps, Triceps, Forearms, Abs, Glutes, Quads, Hamstrings, Adductors, Calves: one per muscle the body drawings show |
+| `create_user(session, username, password)` | Adds the user (username trimmed, password hashed), their settings row (all defaults) and one gym. No muscle groups (the test owner starts empty). Flushes; the caller commits. |
+| `add_starter_muscle_groups(session, user_id)` | Adds every starter group the user doesn't have yet, matching names case-insensitively and counting archived ones (which stay archived). Returns the names added. Used for new accounts, and to give existing accounts the groups added later. |
 
 ---
 
@@ -223,7 +224,7 @@ Full column/constraint reference: [Tables](../03-database/tables.md).
 | `LiftCreate` | `name: Name`, `muscle_group_id: int` | `POST /lifts` body |
 | `MachineCreate` | `name: Name`, `gym_id: int` | `POST /machines` body |
 | `MetadataUpdate` | `name: Name \| None = None`, `archived: bool \| None = None` | `PATCH` body for muscle groups and machines. Omitted (or null) fields are unchanged. |
-| `LiftUpdate(MetadataUpdate)` | + `strength_machine_id: int \| None = None` | `PATCH /lifts` body. Here `null` **is** meaningful (back to automatic), so the router checks `model_fields_set` to tell "sent as null" from "not sent". |
+| `LiftUpdate(MetadataUpdate)` | + `muscle_group_id: int \| None = None` (move; `null` and omitted both mean "don't move"), `strength_machine_id: int \| None = None` | `PATCH /lifts` body. Here `null` **is** meaningful (back to automatic), so the router checks `model_fields_set` to tell "sent as null" from "not sent". |
 
 ### Set schemas
 

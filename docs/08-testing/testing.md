@@ -1,6 +1,6 @@
 # Testing
 
-How Lift Tracker is tested: the backend's automated pytest suite (163 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
+How Lift Tracker is tested: the backend's automated pytest suite (167 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
 
 ---
 
@@ -29,7 +29,7 @@ uv run pytest -k "plateau"                       # tests whose name matches
 uv run pytest -x                                 # stop at the first failure
 ```
 
-Expected output ends with `163 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
+Expected output ends with `167 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
 
 ---
 
@@ -76,7 +76,7 @@ Because tables are truncated **before** each test (not after), the last test's d
 | --- | --- |
 | `test_health_returns_ok` | `GET /api/health` → 200 `{"status": "ok"}`. Uses its own `TestClient` with no database. |
 
-### `test_auth.py` (58): logins, approvals and separate data
+### `test_auth.py` (59): logins, approvals and separate data
 | Test | Checks |
 | --- | --- |
 | `test_password_hash_round_trip` (×3) | Blank, short and long passwords verify; a wrong one doesn't; the password isn't in the stored hash |
@@ -113,9 +113,10 @@ Because tables are truncated **before** each test (not after), the last test's d
 | `test_owner_data_is_unchanged_by_the_other_user` | Mom's settings and split changes don't touch the owner's |
 | `test_both_users_can_use_the_same_names` | Both can create "Chest" (201 each) |
 | `test_new_username_is_trimmed` | `create_user` trims the username |
-| `test_copy_muscle_groups_skips_archived` | Only non-archived names are copied, in order |
+| `test_new_user_gets_every_starter_muscle_group` | `add_starter_muscle_groups` on a new user adds the whole starter list, in order |
+| `test_starter_groups_skip_names_the_user_already_has` | A name the user has in any case, even archived, isn't added again (and stays archived); their other groups are kept |
 
-### `test_metadata.py` (15): idempotent create, archive, rename
+### `test_metadata.py` (18): idempotent create, archive, rename, move
 | Test | Checks |
 | --- | --- |
 | `test_create_returns_201_for_new_item` | A new muscle group → 201 |
@@ -133,6 +134,9 @@ Because tables are truncated **before** each test (not after), the last test's d
 | `test_rename_changes_display_name` | `chest` → `Chest` (a case-only rename of the same item) is allowed |
 | `test_rename_onto_another_items_name_is_409` | Renaming "Back" to "CHEST" → 409 |
 | `test_patch_unknown_id_is_404` | PATCH on a missing id → 404 |
+| `test_lift_moves_to_another_muscle_group_with_its_sets` | PATCH `muscle_group_id` → the lift is listed under the new group only, and its set history comes along |
+| `test_moving_onto_a_lift_with_the_same_name_is_409` | The target group has "squat" → 409, and the lift stays where it was |
+| `test_moving_to_an_unknown_or_other_users_muscle_group_is_404` | A missing group id, or Mom's group → 404 |
 
 ### `test_records.py` (19): Epley, records, new-best flag, progress
 | Test | Checks |

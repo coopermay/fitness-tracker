@@ -45,8 +45,10 @@ export interface MetadataUpdate {
   archived?: boolean
 }
 
-// PATCH /lifts/{id} also takes the relative-strength machine (null = automatic).
+// PATCH /lifts/{id} also moves the lift to another muscle group, and takes
+// the relative-strength machine (null = automatic).
 export interface LiftUpdate extends MetadataUpdate {
+  muscle_group_id?: number
   strength_machine_id?: number | null
 }
 

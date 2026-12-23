@@ -1,12 +1,20 @@
 """Creating users (scripts/create_user.py, the tests)."""
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.auth import hash_password
 from app.models import Gym, MuscleGroup, Settings, User
+from app.names import find_by_name
 
 # Every user gets one gym; the UI hides the gym picker while there's only one.
 DEFAULT_GYM_NAME = "Main gym"
+
+# The muscle groups a new account starts with, in Home's default order. Each
+# one matches a part of the body drawings (frontend/src/bodyRegions.ts).
+STARTER_MUSCLE_GROUPS = [
+    "Chest", "Back", "Shoulders", "Biceps", "Triceps", "Forearms", "Abs",
+    "Glutes", "Quads", "Hamstrings", "Adductors", "Calves",
+]
 
 
 def create_user(session: Session, username: str, password: str) -> User:
@@ -20,14 +28,16 @@ def create_user(session: Session, username: str, password: str) -> User:
     return user
 
 
-def copy_muscle_groups(session: Session, from_user_id: int, to_user_id: int) -> list[str]:
-    """Give a user the other user's (non-archived) muscle group names. Returns the names."""
-    names = session.exec(
-        select(MuscleGroup.name)
-        .where(MuscleGroup.user_id == from_user_id, MuscleGroup.archived == False)  # noqa: E712
-        .order_by(MuscleGroup.id)
-    ).all()
-    for name in names:
-        session.add(MuscleGroup(user_id=to_user_id, name=name))
+def add_starter_muscle_groups(session: Session, user_id: int) -> list[str]:
+    """Give a user every starter muscle group they don't have yet. Returns the names added.
+
+    A name they already have (any case, even archived) is skipped and left as it is.
+    Flushes; the caller commits.
+    """
+    added = []
+    for name in STARTER_MUSCLE_GROUPS:
+        if find_by_name(session, MuscleGroup, name, user_id=user_id) is None:
+            session.add(MuscleGroup(user_id=user_id, name=name))
+            added.append(name)
     session.flush()
-    return list(names)
+    return added

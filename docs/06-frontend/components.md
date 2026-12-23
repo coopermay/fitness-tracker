@@ -105,9 +105,12 @@ An anatomical figure, zoomed onto one muscle group, which is drawn in `--accent`
 | `triceps` | back | triceps | triceps |
 | `forearms` | front | forearms | forearms |
 | `abs` | front | abs, obliques | abs |
+| `adductors` | front | inner thighs | inner thighs |
 | `glutes` | back | glutes | glutes |
 | `hamstrings` | back | hamstrings | hamstrings |
 | `calves` | back | calves | calves |
+| `quads` | front | quads | quads |
+| `arms` | front | biceps, triceps, forearms | biceps and forearms, **zoomed out** (`height: 600`) so the whole arm shows |
 | `legs` | front | quads, inner thighs, shins, calves (and, on a back view, hamstrings and glutes) | quads and calves, **zoomed out** (`height: 600`) so the whole leg shows |
 | `null` | front | nothing | chest and abs (the torso) |
 

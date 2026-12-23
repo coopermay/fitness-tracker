@@ -212,7 +212,7 @@ The same Compose file runs anywhere Docker runs.
 - **HTTPS (optional, recommended):** `tailscale serve` can put the app behind an HTTPS address on your tailnet. That's required for Android's full "Install app" prompt. For example, `tailscale serve --bg 8080` (check `tailscale serve --help` for your version's syntax).
 
 ### Adding a login
-Users are created with a script; there's no sign-up page. The new user gets default settings, one gym, and a copy of the owner's muscle group names.
+Users are created with a script; there's no sign-up page. The new user gets default settings, one gym, and the starter muscle groups (Chest, Back, Shoulders, Biceps, Triceps, Forearms, Abs, Glutes, Quads, Hamstrings, Adductors, Calves). They can hide any they don't train, and add "Arms" or "Legs" if they'd rather keep one group for the whole limb.
 ```bash
 docker compose exec backend uv run --no-sync python -m scripts.create_user mom mom   # Docker
 cd backend && uv run python -m scripts.create_user mom mom                           # dev

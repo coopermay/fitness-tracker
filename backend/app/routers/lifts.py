@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, HTTPException, Response
 from sqlmodel import col, func, select
 
 from app.auth import CurrentUser
 from app.db import SessionDep
 from app.metadata import create_or_restore, get_or_404, update_item
+from app.names import find_by_name
 from app.models import Lift, Machine, MuscleGroup, WorkoutSet
 from app.records import build_lift_records
 from app.schemas import LiftCreate, LiftListItem, LiftRead, LiftRecords, LiftUpdate
@@ -53,6 +54,17 @@ def create_lift(body: LiftCreate, session: SessionDep, user: CurrentUser, respon
 @router.patch("/{lift_id}", response_model=LiftRead)
 def update_lift(lift_id: int, body: LiftUpdate, session: SessionDep, user: CurrentUser):
     lift = get_or_404(session, Lift, lift_id, user.id)
+    if body.muscle_group_id is not None and body.muscle_group_id != lift.muscle_group_id:
+        get_or_404(session, MuscleGroup, body.muscle_group_id, user.id)
+        # Lift names are unique per muscle group: the target can't already have one.
+        name = body.name or lift.name
+        clash = find_by_name(session, Lift, name, muscle_group_id=body.muscle_group_id)
+        if clash is not None:
+            raise HTTPException(
+                status_code=409,
+                detail=f"'{clash.name}' is already a lift in that muscle group (id {clash.id})",
+            )
+        lift.muscle_group_id = body.muscle_group_id
     # model_fields_set tells "sent as null" (back to automatic) from "not sent".
     if "strength_machine_id" in body.model_fields_set:
         if body.strength_machine_id is not None:

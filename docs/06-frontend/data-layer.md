@@ -82,7 +82,7 @@ TypeScript descriptions of the JSON the API sends and receives. **They're checke
 | `Sex`, `ActivityLevel`, `BodyUnits` | the model enums | string-literal unions |
 | `BodyStats`, `RelativeStrength`, `StrengthLevel` | `BodyStats`, `RelativeStrength` (+ inline calorie/protein/water/score shapes); `StrengthLevel` is the union of level names |
 | `StandardGuide` | `StandardGuide` | One graded lift for the guide |
-| `LiftUpdate` | `LiftUpdate` | `MetadataUpdate` plus optional `strength_machine_id` (`null` = automatic) | See [Body stats](../05-api/body.md) |
+| `LiftUpdate` | `LiftUpdate` | `MetadataUpdate` plus optional `muscle_group_id` (move) and `strength_machine_id` (`null` = automatic) | See [Body stats](../05-api/body.md) |
 | `RecordRow` | `RecordRow` | |
 | `ProgressPoint` | `ProgressPoint` | |
 | `UnitRecords` | `UnitRecords` | |
@@ -165,7 +165,7 @@ Keeping keys in one object avoids typos and makes it obvious what can be invalid
 | `useCreateLift(muscleGroupId)` | `POST /lifts {name, muscle_group_id}` | invalidate `lifts` |
 | `useCreateMachine()` | `POST /machines {name, gym_id}` | invalidate `machines` |
 | `useUpdateMuscleGroup()` | `PATCH /muscle-groups/{id}` | invalidate `muscle-groups` (**not awaited**) |
-| `useUpdateLift()` | `PATCH /lifts/{id}` (a `LiftUpdate`: name, archived, `strength_machine_id`) | invalidate `lifts`, `lift-records/{id}`, `calendar`, `today`, `body` (**not awaited**) |
+| `useUpdateLift()` | `PATCH /lifts/{id}` (a `LiftUpdate`: name, archived, `muscle_group_id`, `strength_machine_id`) | invalidate `lifts`, `lift-records/{id}`, `calendar`, `today`, `body`, `insights` (a move changes the muscle map) (**not awaited**) |
 | `useUpdateMachine()` | `PATCH /machines/{id}` | invalidate `machines`, **all** `lift-records`, `calendar` (**not awaited**) |
 | `useUpdateSettings()` | `PATCH /settings` with only the changed fields | **Optimistic:** `onMutate` merges the change into the cache immediately and returns the previous settings; `onError` puts them back; `onSuccess` writes the response (no refetch) |
 | `useUpdateSplit()` | `PUT /split` | `setQueryData(split, response)` + invalidate `insights` |

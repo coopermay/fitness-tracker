@@ -82,7 +82,7 @@ When you add, rename or delete a file, update this page.
 | `app/main.py` | FastAPI app; `/api` router; `/api/health`; includes all routers | [Core modules](../04-backend/core-modules.md#mainpy) |
 | `app/db.py` | `DATABASE_URL`, engine, `get_session`, `SessionDep` | [Core modules](../04-backend/core-modules.md#dbpy) |
 | `app/auth.py` | `hash_password`, `verify_password`, `start_session`, `end_session`, `get_current_user`, `CurrentUser` | [Core modules](../04-backend/core-modules.md#authpy), [Logins](../05-api/auth.md) |
-| `app/users.py` | `create_user`, `copy_muscle_groups` | [Core modules](../04-backend/core-modules.md#userspy) |
+| `app/users.py` | `STARTER_MUSCLE_GROUPS`, `create_user`, `add_starter_muscle_groups` | [Core modules](../04-backend/core-modules.md#userspy) |
 | `app/approvals.py` | `describe_device`, `approval_email`, `send_email` (Gmail or the log), link lifetime and hourly cap | [Core modules](../04-backend/core-modules.md#approvalspy) |
 | `app/models.py` | Table classes: `User`, `LoginSession`, `Gym`, `MuscleGroup`, `Lift`, `Machine`, `WorkoutSet`, `Settings`, `SplitDay`; `WeightUnit` | [Core modules](../04-backend/core-modules.md#modelspy), [Tables](../03-database/tables.md) |
 | `app/schemas.py` | Every API request/response model | [Core modules](../04-backend/core-modules.md#schemaspy) |
@@ -134,7 +134,7 @@ When you add, rename or delete a file, update this page.
 | File | What it is | Docs |
 | --- | --- | --- |
 | `scripts/seed.py` | Idempotent import of `seed_data.json` (as the owner's data) | [Seed data](../03-database/seed-data.md#how-the-script-works) |
-| `scripts/create_user.py` | Adds a login with a copy of the owner's muscle groups | [Deployment](../07-operations/docker-and-deployment.md#adding-a-login) |
+| `scripts/create_user.py` | Adds a login with the starter muscle groups | [Deployment](../07-operations/docker-and-deployment.md#adding-a-login) |
 
 ### backend/tests/
 
@@ -142,8 +142,8 @@ When you add, rename or delete a file, update this page.
 | --- | --- | --- |
 | `tests/conftest.py` | Fixtures: test DB, migrations, truncation, the owner, `outbox`, `client`, `anonymous_client`, `mom_client` | [Testing](../08-testing/testing.md#test-infrastructure-testsconftestpy) |
 | `tests/test_health.py` | 1 | [Testing](../08-testing/testing.md#test_healthpy-1) |
-| `tests/test_auth.py` | 58 | [Testing](../08-testing/testing.md#test_authpy-58-logins-approvals-and-separate-data) |
-| `tests/test_metadata.py` | 15 | [Testing](../08-testing/testing.md#test_metadatapy-15-idempotent-create-archive-rename) |
+| `tests/test_auth.py` | 59 | [Testing](../08-testing/testing.md#test_authpy-59-logins-approvals-and-separate-data) |
+| `tests/test_metadata.py` | 18 | [Testing](../08-testing/testing.md#test_metadatapy-18-idempotent-create-archive-rename-move) |
 | `tests/test_records.py` | 19 | [Testing](../08-testing/testing.md#test_recordspy-19-epley-records-new-best-flag-progress) |
 | `tests/test_sets.py` | 7 | [Testing](../08-testing/testing.md#test_setspy-7-set-validation) |
 | `tests/test_settings.py` | 5 | [Testing](../08-testing/testing.md#test_settingspy-5) |

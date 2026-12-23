@@ -11,7 +11,7 @@ from app.approvals import describe_device
 from app.auth import SESSION_COOKIE, hash_password, verify_password
 from app.main import app
 from app.models import LoginSession
-from app.users import copy_muscle_groups, create_user
+from app.users import STARTER_MUSCLE_GROUPS, add_starter_muscle_groups, create_user
 from tests.conftest import approval_token
 
 # --- Passwords -----------------------------------------------------------------
@@ -388,14 +388,23 @@ def test_new_username_is_trimmed(session):
     assert user.username == "mom"
 
 
-def test_copy_muscle_groups_skips_archived(client, session):
-    client.post("/api/muscle-groups", json={"name": "Chest"})
-    back = client.post("/api/muscle-groups", json={"name": "Back"}).json()["id"]
-    client.post("/api/muscle-groups", json={"name": "Legs"})
-    client.patch(f"/api/muscle-groups/{back}", json={"archived": True})
-
+def test_new_user_gets_every_starter_muscle_group(session):
     mom = create_user(session, "mom", "mom")
-    names = copy_muscle_groups(session, from_user_id=1, to_user_id=mom.id)
+    assert add_starter_muscle_groups(session, mom.id) == STARTER_MUSCLE_GROUPS
+
+
+def test_starter_groups_skip_names_the_user_already_has(client, session):
+    client.post("/api/muscle-groups", json={"name": "chest"})  # any case
+    back = client.post("/api/muscle-groups", json={"name": "Back"}).json()["id"]
+    client.patch(f"/api/muscle-groups/{back}", json={"archived": True})
+    client.post("/api/muscle-groups", json={"name": "Legs"})  # not a starter name: kept
+
+    added = add_starter_muscle_groups(session, 1)  # the owner
     session.commit()
 
-    assert names == ["Chest", "Legs"]
+    assert "Chest" not in added and "Back" not in added
+    groups = client.get("/api/muscle-groups?include_archived=true").json()
+    names = [group["name"] for group in groups]
+    assert names[:3] == ["chest", "Back", "Legs"]
+    assert len(names) == 3 + len(STARTER_MUSCLE_GROUPS) - 2
+    assert next(group for group in groups if group["name"] == "Back")["archived"]  # left archived

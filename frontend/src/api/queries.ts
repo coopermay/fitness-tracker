@@ -286,6 +286,8 @@ export function useUpdateLift() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.calendar })
       void queryClient.invalidateQueries({ queryKey: queryKeys.today })
       void queryClient.invalidateQueries({ queryKey: queryKeys.body })
+      // Moving a lift changes which muscle group its sets count for.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.insights })
     },
   })
 }

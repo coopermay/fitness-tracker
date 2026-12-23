@@ -73,8 +73,8 @@
   color: var(--text-muted);
 }
 
-/* "Relative strength uses [machine]" at the bottom of the page */
-.strengthPick {
+/* "Muscle group [Quads]" and "Relative strength uses [machine]" at the bottom of the page */
+.pick {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -82,7 +82,7 @@
   font-weight: 600;
 }
 
-.strengthHint {
+.pickHint {
   display: block;
   color: var(--text-muted);
   font-size: 0.85rem;
@@ -97,4 +97,8 @@
   background: var(--surface);
   color: var(--text);
   font: inherit; /* 16px, so iOS doesn't zoom in */
+}
+
+.error {
+  color: var(--error);
 }

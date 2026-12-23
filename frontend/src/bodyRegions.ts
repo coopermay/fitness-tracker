@@ -9,9 +9,12 @@ export type BodyRegion =
   | 'triceps'
   | 'forearms'
   | 'abs'
+  | 'adductors'
   | 'glutes'
   | 'hamstrings'
   | 'calves'
+  | 'quads'
+  | 'arms'
   | 'legs'
 
 // Checked in order; the first region with a matching keyword wins.
@@ -23,10 +26,15 @@ const KEYWORDS: [BodyRegion, string[]][] = [
   ['triceps', ['tricep']],
   ['forearms', ['forearm', 'grip', 'wrist']],
   ['abs', ['abs', 'abdom', 'core', 'oblique', 'belly', 'stomach']],
-  ['glutes', ['glute', 'butt', 'hip']],
+  // Before glutes, so "Hip adductors" is the inner thigh, not the glutes.
+  ['adductors', ['adductor', 'inner thigh', 'groin']],
+  ['glutes', ['glute', 'butt', 'hip', 'abductor']],
   ['hamstrings', ['hamstring']],
   ['calves', ['calf', 'calves']],
-  ['legs', ['leg', 'quad', 'thigh']],
+  ['quads', ['quad']],
+  // The whole arm or leg, for people who keep one group for it.
+  ['arms', ['arms']],
+  ['legs', ['leg', 'thigh']],
 ]
 
 // "Chest" -> 'chest', "Lats" -> 'back', "Cardio" -> null (no highlight)
@@ -47,9 +55,12 @@ export const REGION_PARTS: Record<BodyRegion, string[]> = {
   triceps: ['triceps'],
   forearms: ['forearm'],
   abs: ['abs', 'obliques'],
+  adductors: ['adductors'],
   glutes: ['gluteal'],
   hamstrings: ['hamstring'],
   calves: ['calves'],
+  quads: ['quadriceps'],
+  arms: ['biceps', 'triceps', 'forearm'],
   // The whole lower body, front and back, for people who keep one "Legs" group.
   legs: ['quadriceps', 'adductors', 'tibialis', 'calves', 'hamstring', 'gluteal'],
 }

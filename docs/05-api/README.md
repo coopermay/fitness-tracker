@@ -160,7 +160,7 @@ Only the fields you **send** are changed. For sets, nullable fields (`machine_id
 | `PATCH /muscle-groups/{id}` | `useUpdateMuscleGroup` | Muscle group page (Edit) |
 | `GET /lifts?muscle_group_id=` | `useLifts` | Muscle group page |
 | `POST /lifts` | `useCreateLift` | Muscle group page ("+ Add lift") |
-| `PATCH /lifts/{id}` | `useUpdateLift` | Lift page (Edit) |
+| `PATCH /lifts/{id}` | `useUpdateLift` | Lift page (Edit, Muscle group, Relative strength) |
 | `GET /lifts/{id}/records` | `useLiftRecords` | Lift page, log set page, edit set page |
 | `GET /machines` | `useMachines` | Set form (machine picker) |
 | `POST /machines` | `useCreateMachine` | Set form ("Add “name”") |
