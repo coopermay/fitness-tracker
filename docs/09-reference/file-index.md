@@ -138,7 +138,7 @@ When you add, rename or delete a file, update this page.
 | `scripts/seed.py` | Idempotent import of `seed_data.json` (as the owner's data) | [Seed data](../03-database/seed-data.md#how-the-script-works) |
 | `scripts/create_user.py` | Adds a login with the starter muscle groups | [Deployment](../07-operations/docker-and-deployment.md#adding-a-login) |
 | `scripts/split_legs.py` | One-off (December 2026): starter groups for every account; the owner's Legs lifts moved to single muscles, also-works filled in, split updated, Legs hidden | [Deployment](../07-operations/docker-and-deployment.md#splitting-legs-into-single-muscles-one-off) |
-| `scripts/split_leg_machines.py` | One-off (December 2026): two of the owner's machine names that each covered a leg extension and a leg press became four machines | [Deployment](../07-operations/docker-and-deployment.md#splitting-the-leg-machines) |
+| `scripts/split_machines.py` | One-off (December 2026): four of the owner's machine names that each covered two real machines became eight machines, and three were renamed | [Deployment](../07-operations/docker-and-deployment.md#splitting-machines) |
 
 ### backend/tests/
 

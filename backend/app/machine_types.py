@@ -30,7 +30,7 @@ MACHINE_TYPES: dict[str, str] = {
     # Cables
     "single_cable": "Single adjustable cable column",
     "dual_cable": "Dual adjustable cable machine / functional trainer / cable crossover",
-    "multi_station": "Multi-station gym with several exercises on one frame",
+    "multi_station": "Jungle gym: cable multi-station, several cable exercises on one frame",
     # Core
     "ab_crunch": "Abdominal crunch machine",
     "torso_rotation": "Torso rotation machine",

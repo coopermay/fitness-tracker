@@ -235,12 +235,12 @@ docker compose exec backend uv run --no-sync python -m scripts.split_legs --appl
 ```
 Before it ran on the server, it was rehearsed on a copy of that day's data. Sets, lift names, machines, gyms, settings, users, logins, other users' lifts and splits, and the owner's other split days were fingerprinted before and after and were identical.
 
-### Splitting the leg machines
-[`scripts/split_leg_machines.py`](../../backend/scripts/split_leg_machines.py) is another one-off for the owner's data. "Both-legs machine" and "Individual leg machine" were each used for two real machines, a leg extension and a leg press, which a machine scanner couldn't tell apart. Each is renamed to its leg extension, and its leg press sets move to a new leg press machine. Records don't change, because they are kept per lift and machine. It works like the script above: one transaction, a dry run unless `--apply` is given, and a second run changes nothing.
+### Splitting machines
+[`scripts/split_machines.py`](../../backend/scripts/split_machines.py) is another one-off for the owner's data. Four machine names were each used for two real machines, which a machine scanner couldn't tell apart: "Both-legs machine" and "Individual leg machine" (a leg extension and a leg press each), "Decline machine" (a decline bench press and an ab bench) and "Individual cable" (a lat pulldown and a cable row). Each is renamed for one of its lifts, and the other lift's sets move to a new machine. The three "Power tower" machines are renamed to "Jungle cable". Records don't change, because they are kept per lift and machine. It works like the script above: one transaction, a dry run unless `--apply` is given, and a second run changes nothing.
 ```bash
-scripts/backup.sh                                                                            # first, always
-docker compose exec backend uv run --no-sync python -m scripts.split_leg_machines           # dry run
-docker compose exec backend uv run --no-sync python -m scripts.split_leg_machines --apply   # save
+scripts/backup.sh                                                                        # first, always
+docker compose exec backend uv run --no-sync python -m scripts.split_machines           # dry run
+docker compose exec backend uv run --no-sync python -m scripts.split_machines --apply   # save
 ```
 
 ### Approval emails
