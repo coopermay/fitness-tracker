@@ -205,27 +205,3 @@ def test_more_days_beats_more_recent(client, setup):
     chest = get_today(client)["groups"][0]
     assert [l["name"] for l in chest["lifts"]] == ["Fly", "Dips"]
     assert [l["name"] for l in chest["other_lifts"]] == ["Bench"]
-
-
-# --- GET /machines/{id}/lifts (the machine scanner) ---
-
-
-def test_machine_lifts_are_about_that_machine_most_recent_first(client, setup):
-    log(client, setup["bench"], setup["cable"], 100, 6, "2026-09-20")
-    log(client, setup["bench"], setup["barbell"], 185, 6, "2026-09-28")  # newer, but another machine
-    log(client, setup["row"], setup["cable"], 90, 9, "2026-09-25")
-    log(client, setup["fly"], setup["cable"], 30, 8, "2026-09-26")
-    client.patch(f"/api/lifts/{setup['fly']}", json={"archived": True})
-
-    response = client.get(f"/api/machines/{setup['cable']}/lifts?today={TODAY}")
-    assert response.status_code == 200, response.text
-    row, bench = response.json()  # no Dips (never done here), no Fly (archived)
-
-    assert (row["name"], row["target"]["weight_value"], row["target"]["move_up"]) == ("Row", 95, True)
-    assert (bench["name"], bench["machine_name"], bench["best"]["weight_value"]) == ("Bench", "Cable", 100)
-    assert (bench["target"]["weight_value"], bench["target"]["reps"]) == (100, 7)
-
-
-def test_machine_lifts_of_another_user_or_unknown_machine_are_404(client, mom_client, setup):
-    assert mom_client.get(f"/api/machines/{setup['cable']}/lifts").status_code == 404
-    assert client.get("/api/machines/9999/lifts").status_code == 404

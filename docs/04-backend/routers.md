@@ -105,7 +105,6 @@ There's no `archived` filter, so archived machines still label their old sets.
 | `list_machines(session, gym_id=None, include_archived=False)` | `GET /machines` | `list_items(Machine, include_archived, gym_id=gym_id)`. `gym_id=None` lists every gym. |
 | `create_machine(body: MachineCreate, session, response)` | `POST /machines` | `get_or_404(Gym, body.gym_id)`, then `create_or_restore(Machine, name, gym_id=…)` |
 | `update_machine(machine_id, body, session)` | `PATCH /machines/{id}` | `update_item(..., gym_id=machine.gym_id)` |
-| `list_machine_lifts(machine_id, session, today=None)` | `GET /machines/{id}/lifts` | `get_or_404(Machine)`, then `build_machine_lifts(...)` with the user's sets, lifts and rep range |
 
 ---
 

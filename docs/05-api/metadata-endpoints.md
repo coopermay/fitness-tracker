@@ -253,13 +253,3 @@ Body: [`MetadataUpdate`](#shared-patch-body-metadataupdate). Uniqueness is check
 | 422 | Blank or too-long name |
 
 Machines are shared between lifts, so a rename shows up on **every** lift that used the machine. Archiving removes it from the set form's picker, but its sets keep showing on lift pages under a card labelled "(archived)".
-
-### Lifts on a machine
-`GET /api/machines/{machine_id}/lifts?today=YYYY-MM-DD`
-
-What the machine scanner shows: every non-archived lift you've done on this machine, most recent first. Each item has the same shape as a lift in [`GET /today`](today.md), but its best set, goal and today's sets are always about **this** machine, even if you've done the lift elsewhere since. `today` defaults to the server's date. An empty array means nothing is logged on it.
-
-| Status | When |
-| --- | --- |
-| 200 | Array of lifts |
-| 404 | No machine with that id |

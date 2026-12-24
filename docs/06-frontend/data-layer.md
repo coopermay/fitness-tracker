@@ -155,7 +155,6 @@ Keeping keys in one object avoids typos and makes it obvious what can be invalid
 | `useStrengthStandards()` | `['standards']` | `GET /body/standards` | `Infinity` | Static; the grading guide on Insights |
 | `useBody(today)` | `['body', today]` | `GET /body?today=` | default | The Insights tab. Calculations from body stats; refreshed by any settings change, set changes and lift/machine updates |
 | `useToday(today)` | `['today', today]` | `GET /today?today=` | default | Changes with sets, the split, the rep range and names; the key includes `today` |
-| `useMachineLifts(machineId, today)` | `['today', today, {machineId}]` | `GET /machines/{id}/lifts?today=` | default | Under `['today']`, so whatever refreshes Today refreshes it too |
 | `useSettings()` | `['settings']` | `GET /settings` | `Infinity` | Only changes in Settings. Also read by `App.tsx` for the theme. |
 
 ### Mutation hooks

@@ -1,6 +1,5 @@
 import { Link } from 'react-router'
 import { useMuscleGroups, useSettings, useSplit } from '../api/queries'
-import { ChevronRight } from '../components/ChevronRight'
 import { BodyFigure } from '../components/BodyFigure'
 import { QueryStatus } from '../components/QueryStatus'
 import { regionForMuscleGroup } from '../bodyRegions'
@@ -38,19 +37,6 @@ export function HomePage() {
   return (
     <>
       <h1 className={styles.title}>Lift Tracker</h1>
-
-      <Link className={styles.scan} to="/scan">
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
-          strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" />
-          <path d="M7 9v6M17 9v6M7 12h10" />
-        </svg>
-        <span className={styles.scanText}>
-          Scan a machine
-          <span className={styles.scanHint}>See your lifts on it and what to beat</span>
-        </span>
-        <ChevronRight />
-      </Link>
 
       {ordered.length === 0 && (
         <p className={styles.empty}>

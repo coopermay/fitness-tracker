@@ -86,7 +86,6 @@ The route table, the theme, swiping (between tabs, and back out of nested pages)
 <Route path="/lifts/:liftId" element={<LiftPage />} />
 <Route path="/lifts/:liftId/log" element={<LogSetPage />} />
 <Route path="/lifts/:liftId/sets/:setId" element={<EditSetPage />} />
-<Route path="/scan" element={<ScanPage />} />
 <Route path="/calendar" element={<CalendarPage />} />
 <Route path="/settings" element={<SettingsPage />} />
 <Route path="/settings/split" element={<SplitPage />} />
@@ -181,7 +180,7 @@ The list of muscle groups. It's the app's landing page.
 **Behaviour:**
 1. Works out today's group ids: `split.data.days.find(d => d.weekday === currentWeekday())?.muscle_group_ids`.
 2. Orders rows with [`homeOrder`](utilities.md#homeorderts): **today's groups first**, then a queue with the least recently trained at the top (and groups never trained, if added in the last 30 days, above them), then anything with no set in 30 days at the bottom. Logging a set refreshes the muscle groups, so the group you just trained moves down straight away.
-3. Above the rows, a **Scan a machine** banner opens the [scanner](#scanpage). Then it renders a `<ul>` of full-width rows, 100px tall. Each row is a `<Link to="/muscle-groups/:id">` containing:
+3. Renders a `<ul>` of full-width rows, 100px tall. Each row is a `<Link to="/muscle-groups/:id">` containing:
    - on the left, the name, with a small **TODAY** label above it if it's in today's split (the row gets `.today`: accent tint + border),
    - on the right half, `<BodyFigure region={regionForMuscleGroup(name)} sex={settings.sex} />`, fading in from the left (`mask-image`) so it blends into the row. The name is limited to the left half so it never runs into the figure.
 4. The heading reads **Lift Tracker** in the accent colour.
@@ -273,8 +272,6 @@ The form for logging a new set. It's a thin wrapper around [`SetForm`](component
 
 **Coming from Today:** the Today page links here with `?from=today&group=<id>`. `useSearchParams()` reads it, and `returnTo` becomes `/today?group=<id>` (back to the same muscle group tab) instead of `/lifts/:liftId`. It's used for both the redirect after saving and the form's Cancel (`cancelTo`). A URL parameter (rather than router state) survives a refresh.
 
-**Coming from the scanner:** `?from=scan&machine=<id>` works the same way: it returns to `/scan?machine=<id>`, and the form starts on that machine instead of the most recent one.
-
 **Starting at the goal:** Today's link also carries the card's goal, `&weight=240&reps=10`, and the form's weight and reps start from them, so hitting the goal exactly takes one tap on Save and anything else is a small correction. The machine and unit need no parameters: Today's card and this form both use the machine and unit of the most recent set. A lift with no goal yet, and "Log set" on the lift page, still open blank.
 
 **On submit:** `createSet.mutateAsync({lift_id, ...fields})`. This waits for the cache refresh, so the page you return to is current when it appears. Then:
@@ -307,19 +304,6 @@ Edit or delete an existing set. It's reached by tapping a row in a machine card'
 
 **On save:** `updateSet.mutateAsync({setId, fields})`, then navigates back (`replace`) with the flash "Set updated".
 **On delete:** `SetForm` shows `window.confirm("Delete this set? This can't be undone.")`, then `deleteSet.mutateAsync(setId)` and navigates back with "Set deleted".
-
----
-
-## ScanPage
-
-**File:** [`pages/ScanPage.tsx`](../../frontend/src/pages/ScanPage.tsx) · **Route:** `/scan?machine=:id` · **Styles:** `ScanPage.module.css`
-
-The machine scanner, opened from Home's banner. It covers the whole screen, tab bar included, and has three steps:
-1. **Camera:** [`CameraView`](components.md#cameraview). The shutter takes a photo and turns the camera off. The photo becomes the backdrop and stays in the browser; it isn't sent anywhere.
-2. **Which machine is this?** Your machines by name. Recognising the machine from the photo isn't built yet (see the [roadmap](../09-reference/roadmap.md#feature-ideas)), so for now you pick it.
-3. **Your lifts on it:** a panel with a [`TodayLiftCard`](components.md#todayliftcard) per lift, from `useMachineLifts`. "Not this one?" goes back to the list, "Scan another machine" to the camera, and the X to Home.
-
-The machine is in the URL, so logging a set comes back to the same panel, with the usual flash banner. The page has no `BackLink`, so swiping doesn't leave it.
 
 ---
 

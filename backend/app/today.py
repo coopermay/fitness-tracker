@@ -134,36 +134,6 @@ def build_today_lift(
     )
 
 
-def build_machine_lifts(
-    machine: Machine,
-    today: date,
-    sets: list[WorkoutSet],
-    lifts: list[Lift],
-    rep_min: int,
-    rep_max: int,
-) -> list[TodayLift]:
-    """Every visible lift done on one machine, most recent first, as Today cards.
-
-    Like Today's cards, but always about this machine, even if the lift was done
-    on another one since. PRs and plateaus still look at all your sets.
-    """
-    pr_ids = find_pr_set_ids(sets)
-    plateaued = set(plateaued_lift_ids(sets, today))
-    sets_by_lift: dict[int, list[WorkoutSet]] = defaultdict(list)
-    for workout_set in sets:
-        if workout_set.machine_id == machine.id:
-            sets_by_lift[workout_set.lift_id].append(workout_set)
-
-    used = [lift for lift in lifts if not lift.archived and lift.id in sets_by_lift]
-    used.sort(key=lambda lift: max(map(recency_key, sets_by_lift[lift.id])), reverse=True)
-    return [
-        build_today_lift(
-            lift, sets_by_lift[lift.id], today, {machine.id: machine}, pr_ids, plateaued, rep_min, rep_max
-        )
-        for lift in used
-    ]
-
-
 def next_training_day(
     split_days: list[SplitDay], groups_by_id: dict[int, MuscleGroup], today: date
 ) -> NextTraining | None:

@@ -18,7 +18,7 @@ Roughly ordered by how much they'd help at the gym.
 | **Rest timer** | Starts automatically after saving a set | Frontend only; vibrate/notify when done |
 | **PR dots on the calendar** | Mark PR days on the grid itself, not just in the tap details | `pr_count` is already in the response |
 | **AI coach** (pinned) | A chat, probably inside the Insights tab, that answers questions from your data | See [below](#ai-assistant-plan) |
-| **Scan a machine** (in progress) | Point the camera at a machine to see your lifts on it and what to beat | A hosted vision model picks an official type (`app/machine_types.py`) and matches it to your machines; the camera and the lifts panel are built and you pick the machine yourself; next is an accuracy test on real photos |
+| **Scan a machine** (in progress) | Point the camera at a machine to see your lifts on it and what to beat | A hosted vision model picks an official type (`app/machine_types.py`) and matches it to your machines; first an accuracy test on real photos |
 | **Multi-gym UI** | A gym picker, shown once a second gym exists | The schema already supports gyms; needs `PATCH /gyms`, gym selection in the set form, and per-gym machine lists |
 | **Move a lift between muscle groups** | `PATCH /lifts/{id}` with `muscle_group_id` | Must re-check name uniqueness in the target group |
 | **Merge duplicate metadata** | Merge two machines or lifts, re-pointing their sets | Explicitly out of scope so far; rename returns 409 instead |

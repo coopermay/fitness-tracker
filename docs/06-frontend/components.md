@@ -8,7 +8,6 @@ Every reusable component in [`frontend/src/components/`](../../frontend/src/comp
 | [AuthGate](#authgate) | Login page, then "Waiting for approval", until this device is logged in | main.tsx |
 | [BackLink](#backlink) | "‹ Previous page" pill; also sets the swipe-back target | MuscleGroupPage, LiftPage, SplitPage, ThemePage |
 | [BodyFigure](#bodyfigure) | Anatomical figure zoomed onto a muscle group, lit in the accent | HomePage |
-| [CameraView](#cameraview) | Live camera with a scanning frame and a shutter button | ScanPage |
 | [ChevronRight](#chevronright) | The small arrow on rows that open another page | SettingsPage, HistoryList, DayDetails |
 | [DayDetails](#daydetails) | Calendar day panel above the tab bar | CalendarPage |
 | [EditItem](#edititem) | Pencil button → rename / archive / unarchive panel | MuscleGroupPage, LiftPage, MachineCard |
@@ -16,13 +15,13 @@ Every reusable component in [`frontend/src/components/`](../../frontend/src/comp
 | [MachineCard](#machinecard) | One machine's records, chart and history | LiftPage |
 | [MachineCombobox](#machinecombobox) | Type-to-filter machine picker with "Add “name”" | SetForm |
 | [MuscleMap](#musclemap) | The whole body, each muscle shaded by its sets in the last 7 days, plus a row per muscle group | InsightsPage |
-| [PrPopup](#prpopup) | Sadie's easter egg: a dancing-animal GIF and "New PR!" when she logs a PR | LiftPage, TodayPage, ScanPage |
+| [PrPopup](#prpopup) | Sadie's easter egg: a dancing-animal GIF and "New PR!" when she logs a PR | LiftPage, TodayPage |
 | [ProgressChart](#progresschart) | Hand-drawn SVG line chart of est. 1RM per session | MachineCard |
 | [QueryStatus](#querystatus) | "Loading…" / "Couldn't load: …" | Most pages |
 | [SetForm](#setform) | The set form (log and edit) | LogSetPage, EditSetPage |
 | [SplitEditor](#spliteditor) | Weekly split editor with a draft + Save | SplitPage |
 | [TabBar](#tabbar) | Fixed bottom navigation | App |
-| [TodayLiftCard](#todayliftcard) | One lift on Today or in the scanner: best, goal, today's sets, Log set | TodayPage, ScanPage |
+| [TodayLiftCard](#todayliftcard) | One lift on Today: last session, target, today's sets, Log set | TodayPage |
 
 ---
 
@@ -119,19 +118,6 @@ An anatomical figure, zoomed onto one muscle group, which is drawn in `--accent`
 **The zoom.** Each part in the data carries its bounding box, so no measuring happens on screen. The component unions the boxes of the `focus` parts and centres a window on them that's `ZOOM_HEIGHT` (400 of the body's 1448 units) tall, the same for every row so they look like a set. The `viewBox` is four times wider than tall, with `preserveAspectRatio="xMidYMid slice"`: the height fits the box the CSS gives the SVG exactly, and the extra width is cut off evenly on both sides of the muscle. So the figure fills its box at any row width without knowing it.
 
 The SVG is `aria-hidden` because the row's text names the muscle group.
-
-## CameraView
-
-**File:** [`components/CameraView.tsx`](../../frontend/src/components/CameraView.tsx)
-
-| Prop | Type | Meaning |
-| --- | --- | --- |
-| `onCapture` | `(photo: string) => void` | Called with the photo: a JPEG `data:` URL, at most 1024px on its long side |
-| `onChoose` | `() => void` | "Choose from the list" was tapped |
-
-Opens the back camera with `navigator.mediaDevices.getUserMedia` in an effect, and shows it in a `<video>`. The effect's cleanup stops the camera, so its light goes off when you leave. If the camera can't open, it says why: permission was refused, or the page isn't on `https` (browsers don't offer the camera on plain `http`). Choosing from the list always works.
-
----
 
 ## ChevronRight
 
@@ -330,7 +316,7 @@ low/high = data min/max ∓ 15% of the range   (∓ 5 when every value is equal,
 
 An easter egg for one user, Sadie: when she logs a PR, a popup covers the screen with a random GIF from [`assets/sadie-gifs/`](../../frontend/src/assets/sadie-gifs/) and **New PR!** under it. Everyone else just gets the usual "New best" banner.
 
-- **When:** the lift page, Today and the scanner render `{flash?.isRecord && <PrPopup />}`, so it appears with the green "New best at X!" banner after saving a set that's a PR. The component itself checks that the logged-in username (`useMe()`) is `sadie`, case ignored, and that the folder has at least one GIF; otherwise it renders nothing.
+- **When:** the lift page and Today render `{flash?.isRecord && <PrPopup />}`, so it appears with the green "New best at X!" banner after saving a set that's a PR. The component itself checks that the logged-in username (`useMe()`) is `sadie`, case ignored, and that the folder has at least one GIF; otherwise it renders nothing.
 - **The GIFs:** `import.meta.glob('../assets/sadie-gifs/*.gif', { eager: true, query: '?url', import: 'default' })` is Vite's way to list files when the app is built. It gives each GIF's URL (the files themselves are only downloaded when shown), so adding or removing a GIF needs no code change, only a deploy. One is picked at random once, in a `useState` initializer, so it doesn't change on a re-render. Keep each GIF under about 5 MB.
 - **Closing:** a round X button on the card's corner (`aria-label="Close"`, focused when the popup opens), the hint "Tap anywhere to close", and a tap anywhere on the dark background or the card. It's a `role="dialog"` overlay above the tab bar (`z-index: 50`), fading in, with the card popping in slightly past full size (no animation with "reduce motion").
 
@@ -464,9 +450,8 @@ The bottom navigation bar, fixed to the screen's bottom on every page.
 
 | Prop | Type | Meaning |
 | --- | --- | --- |
-| `lift` | `TodayLift` | One lift from `GET /today` or `GET /machines/{id}/lifts` |
-| `returnParams` | `string` | Start of the Log set link's query, so logging returns to the right place, e.g. `from=today&group=3` or `from=scan&machine=7` |
-| `hideMachine` | `boolean` (default false) | Leaves out the machine name; the scanner's panel already shows it |
+| `lift` | `TodayLift` | One lift from `GET /today` |
+| `groupId` | `number` | The Today tab it's on, so logging returns to that tab |
 
 Renders an `<article>` card:
 - **Header:** the lift name (a link to the lift page), an amber **Plateau** pill if flagged, and a drawn check mark with **Done** on the right once you've logged a set today (the card also gets an accent border).
@@ -476,7 +461,7 @@ Renders an `<article>` card:
   - **Best:** your best set and its date: "175 lbs × 8 on Oct 2" (no PR badge).
   - **Goal:** in accent colour, "175 lbs × 9", or "180 lbs × 6 up from 175 lbs" when moving up (the best set's weight).
 - With no best: "Not logged yet.", or "First time on this machine." if you've logged on a new machine today.
-- A full-width **Log set** button → `/lifts/:id/log?<returnParams>&weight=…&reps=…`. The last two are the goal (left out when there's none), so the form opens with the goal typed in; see [LogSetPage](routing-and-pages.md#logsetpage).
+- A full-width **Log set** button → `/lifts/:id/log?from=today&group=:groupId&weight=…&reps=…`. The last two are the goal (left out when there's none), so the form opens with the goal typed in; see [LogSetPage](routing-and-pages.md#logsetpage).
 
 Today's sets are listed by the in-file `SetList`, one per line ("185 lbs × 6" with a **PR** badge). PR badges use the same fixed green as the calendar. The goal and the muted notes ("on Oct 2", "up from 175 lbs") are `nowrap`, with the space between them outside, so on a narrow phone a note moves to the next line whole instead of splitting.
 

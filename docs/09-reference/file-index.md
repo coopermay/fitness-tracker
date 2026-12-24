@@ -152,7 +152,7 @@ When you add, rename or delete a file, update this page.
 | `tests/test_sets.py` | 7 | [Testing](../08-testing/testing.md#test_setspy-7-set-validation) |
 | `tests/test_settings.py` | 5 | [Testing](../08-testing/testing.md#test_settingspy-5) |
 | `tests/test_body.py` | 26 | [Testing](../08-testing/testing.md#test_bodypy-26) |
-| `tests/test_today.py` | 14 | [Testing](../08-testing/testing.md#test_todaypy-16) |
+| `tests/test_today.py` | 14 | [Testing](../08-testing/testing.md#test_todaypy-14) |
 | `tests/test_calendar.py` | 6 | [Testing](../08-testing/testing.md#test_calendarpy-6) |
 | `tests/test_split.py` | 5 | [Testing](../08-testing/testing.md#test_splitpy-5) |
 | `tests/test_insights.py` | 8 | [Testing](../08-testing/testing.md#test_insightspy-8) |
@@ -232,7 +232,6 @@ When you add, rename or delete a file, update this page.
 | `pages/SplitPage.tsx` | `/settings/split` | [Pages](../06-frontend/routing-and-pages.md#splitpage) |
 | `pages/InsightsPage.tsx` + `.module.css` | `/insights` | [Pages](../06-frontend/routing-and-pages.md#insightspage) |
 | `pages/TodayPage.tsx` + `.module.css` | `/today` | [Pages](../06-frontend/routing-and-pages.md#todaypage) |
-| `pages/ScanPage.tsx` + `.module.css` | `/scan` | [Pages](../06-frontend/routing-and-pages.md#scanpage) |
 | `pages/BodyPage.tsx` + `.module.css` | `/settings/body` | [Pages](../06-frontend/routing-and-pages.md#bodypage) |
 | `pages/ThemePage.tsx` | `/settings/theme` | [Pages](../06-frontend/routing-and-pages.md#themepage) |
 | `pages/NotFoundPage.tsx` + `.module.css` | `*` | [Pages](../06-frontend/routing-and-pages.md#notfoundpage) |
@@ -245,7 +244,6 @@ When you add, rename or delete a file, update this page.
 | `components/AuthGate.tsx` | Login or waiting page until this device is logged in | [Components](../06-frontend/components.md#authgate) |
 | `components/BackLink.tsx` + `.module.css` | Back pill | [Components](../06-frontend/components.md#backlink) |
 | `components/BodyFigure.tsx` + `.module.css` | Anatomical figure zoomed onto a muscle group | [Components](../06-frontend/components.md#bodyfigure) |
-| `components/CameraView.tsx` + `.module.css` | Live camera, scanning frame, shutter | [Components](../06-frontend/components.md#cameraview) |
 | `components/ChevronRight.tsx` | The arrow on rows that open another page | [Components](../06-frontend/components.md#chevronright) |
 | `components/DayDetails.tsx` + `.module.css` | Calendar day panel | [Components](../06-frontend/components.md#daydetails) |
 | `components/EditItem.tsx` + `.module.css` | Rename/archive panel | [Components](../06-frontend/components.md#edititem) |
@@ -259,4 +257,4 @@ When you add, rename or delete a file, update this page.
 | `components/SetForm.tsx` + `.module.css` | Set form | [Components](../06-frontend/components.md#setform) |
 | `components/SplitEditor.tsx` + `.module.css` | Weekly split editor | [Components](../06-frontend/components.md#spliteditor) |
 | `components/TabBar.tsx` + `.module.css` | Bottom navigation | [Components](../06-frontend/components.md#tabbar) |
-| `components/TodayLiftCard.tsx` + `.module.css` | One lift on the Today page or in the scanner | [Components](../06-frontend/components.md#todayliftcard) |
+| `components/TodayLiftCard.tsx` + `.module.css` | One lift on the Today page | [Components](../06-frontend/components.md#todayliftcard) |

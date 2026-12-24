@@ -6,13 +6,12 @@ import styles from './TodayLiftCard.module.css'
 
 interface TodayLiftCardProps {
   lift: TodayLift
-  returnParams: string // for the Log set link: where to come back to, e.g. "from=today&group=3"
-  hideMachine?: boolean // when the page already names the machine
+  groupId: number // so logging a set returns to this group's tab
 }
 
-// One lift on the Today page or in the scanner's answer: your best set, the goal, and anything you've
+// One lift on the Today page: your best set, the goal, and anything you've
 // already logged today. All of it is for the machine shown under the name.
-export function TodayLiftCard({ lift, returnParams, hideMachine = false }: TodayLiftCardProps) {
+export function TodayLiftCard({ lift, groupId }: TodayLiftCardProps) {
   const done = lift.sets_today.length > 0
   const { best, target } = lift
   // "Log set" opens the form with the goal already typed in, ready to correct.
@@ -39,7 +38,7 @@ export function TodayLiftCard({ lift, returnParams, hideMachine = false }: Today
           </span>
         )}
       </div>
-      {lift.machine_name && !hideMachine && <p className={styles.machine}>{lift.machine_name}</p>}
+      {lift.machine_name && <p className={styles.machine}>{lift.machine_name}</p>}
 
       <dl className={styles.rows}>
         {done && (
@@ -82,7 +81,7 @@ export function TodayLiftCard({ lift, returnParams, hideMachine = false }: Today
 
       <Link
         className={styles.logButton}
-        to={`/lifts/${lift.id}/log?${returnParams}${goalParams}`}
+        to={`/lifts/${lift.id}/log?from=today&group=${groupId}${goalParams}`}
       >
         Log set
       </Link>

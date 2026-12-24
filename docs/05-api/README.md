@@ -130,7 +130,6 @@ Only the fields you **send** are changed. For sets, nullable fields (`machine_id
 | GET | `/api/machines` | List machines | 200 | [metadata](metadata-endpoints.md#list-machines) |
 | POST | `/api/machines` | Create (or find / unarchive) a machine | 201 / 200 | [metadata](metadata-endpoints.md#create-a-machine) |
 | PATCH | `/api/machines/{machine_id}` | Rename / archive / unarchive | 200 | [metadata](metadata-endpoints.md#update-a-machine) |
-| GET | `/api/machines/{machine_id}/lifts` | Your lifts on one machine, with best set and goal | 200 | [metadata](metadata-endpoints.md#lifts-on-a-machine) |
 | GET | `/api/sets` | List sets | 200 | [sets](sets.md#list-sets) |
 | POST | `/api/sets` | Log a set (+ "new best" flag) | 201 | [sets](sets.md#log-a-set) |
 | PATCH | `/api/sets/{set_id}` | Edit a set | 200 | [sets](sets.md#edit-a-set) |
@@ -175,7 +174,6 @@ Only the fields you **send** are changed. For sets, nullable fields (`machine_id
 | `PUT /split` | `useUpdateSplit` | Settings (Save split) |
 | `GET /insights` | `useInsights` | Muscle group page (plateau) |
 | `GET /today` | `useToday` | Today |
-| `GET /machines/{id}/lifts` | `useMachineLifts` | Scanner |
 | `GET /body` | `useBody` | Insights |
 | `GET /body/standards` | `useStrengthStandards` | Insights (grading guide) |
 | `GET /settings` | `useSettings` | App (theme), Settings, Theme, Body stats, log set page, edit set page |

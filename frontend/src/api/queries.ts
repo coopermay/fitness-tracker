@@ -28,7 +28,6 @@ import type {
   Settings,
   Split,
   WorkoutSet,
-  TodayLift,
   TodayResponse,
   StandardGuide,
   User,
@@ -184,15 +183,6 @@ export function useToday(today: string) {
   return useQuery({
     queryKey: [...queryKeys.today, today],
     queryFn: () => apiGet<TodayResponse>(`/today?today=${today}`),
-  })
-}
-
-// What you do on one machine (the scanner's answer). It's under the 'today' key,
-// because everything that changes Today's cards changes these too.
-export function useMachineLifts(machineId: number, today: string) {
-  return useQuery({
-    queryKey: [...queryKeys.today, today, { machineId }],
-    queryFn: () => apiGet<TodayLift[]>(`/machines/${machineId}/lifts?today=${today}`),
   })
 }
 

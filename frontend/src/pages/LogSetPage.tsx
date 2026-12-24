@@ -18,16 +18,10 @@ export function LogSetPage() {
   // the part of the URL after "?".
   const [searchParams] = useSearchParams()
   const group = searchParams.get('group')
-  // ?from=scan&machine=7 does the same for the machine scanner, and starts the
-  // form on that machine.
-  const from = searchParams.get('from')
-  const machineId = Number(searchParams.get('machine'))
   const returnTo =
-    from === 'today'
+    searchParams.get('from') === 'today'
       ? `/today${group ? `?group=${group}` : ''}`
-      : from === 'scan'
-        ? `/scan?machine=${machineId}`
-        : `/lifts/${liftId}`
+      : `/lifts/${liftId}`
   const records = useLiftRecords(liftId)
   const settings = useSettings()
   const createSet = useCreateSet(liftId)
@@ -40,9 +34,8 @@ export function LogSetPage() {
   }
 
   const defaultUnit = settings.data.default_unit
-  // Start with the scanned machine, or else the one used most recently for this lift.
-  const groups = records.data.machine_groups
-  const machine = (groups.find((g) => g.machine?.id === machineId) ?? groups[0])?.machine ?? null
+  // Start with the machine used most recently for this lift.
+  const machine = records.data.machine_groups[0]?.machine ?? null
   const initialValues: SetFormValues = {
     machine,
     weight: searchParams.get('weight') ?? '',
