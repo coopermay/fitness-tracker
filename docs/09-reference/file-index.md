@@ -13,7 +13,7 @@ When you add, rename or delete a file, update this page.
 | `README.md` | Project readme: features, how to run, backups, moving to a server, dev setup, API summary | — |
 | `docker-compose.yml` | The `db`, `backend` and `frontend` services, and the `pgdata` volume | [Docker and deployment](../07-operations/docker-and-deployment.md#docker-composeyml) |
 | `seed_data.json` | Starter training history (1 gym, 8 muscle groups, 12 machines, 18 lifts, 40 sets) | [Seed data](../03-database/seed-data.md) |
-| `.gitignore` | Ignores `.DS_Store`, `.env`, `backups/` | [Backups](../07-operations/backups-and-restore.md) |
+| `.gitignore` | Ignores `.DS_Store`, `.env`, `backups/`, `machine-photos/` | [Backups](../07-operations/backups-and-restore.md) |
 | `scripts/backup.sh` | `pg_dump` → `backups/lifts-<timestamp>.sql.gz` | [Backups](../07-operations/backups-and-restore.md#taking-a-backup) |
 | `scripts/restore.sh` | Restore a backup (asks first; one transaction; `RESTORE_DB`) | [Backups](../07-operations/backups-and-restore.md#restoring-a-backup) |
 
@@ -84,6 +84,7 @@ When you add, rename or delete a file, update this page.
 | `app/auth.py` | `hash_password`, `verify_password`, `start_session`, `end_session`, `get_current_user`, `CurrentUser` | [Core modules](../04-backend/core-modules.md#authpy), [Logins](../05-api/auth.md) |
 | `app/users.py` | `STARTER_MUSCLE_GROUPS`, `create_user`, `add_starter_muscle_groups` | [Core modules](../04-backend/core-modules.md#userspy) |
 | `app/approvals.py` | `describe_device`, `approval_email`, `send_email` (Gmail or the log), link lifetime and hourly cap | [Core modules](../04-backend/core-modules.md#approvalspy) |
+| `app/machine_types.py` | `MACHINE_TYPES`: official machine types (key and label) for the planned machine scanner; not used by the app yet | [Roadmap](roadmap.md#feature-ideas) |
 | `app/models.py` | Table classes: `User`, `LoginSession`, `Gym`, `MuscleGroup`, `Lift`, `Machine`, `WorkoutSet`, `Settings`, `SplitDay`; `WeightUnit` | [Core modules](../04-backend/core-modules.md#modelspy), [Tables](../03-database/tables.md) |
 | `app/schemas.py` | Every API request/response model | [Core modules](../04-backend/core-modules.md#schemaspy) |
 | `app/names.py` | `clean_name`, `find_by_name` | [Domain logic](../04-backend/domain-logic.md#namespy) |
@@ -137,6 +138,7 @@ When you add, rename or delete a file, update this page.
 | `scripts/seed.py` | Idempotent import of `seed_data.json` (as the owner's data) | [Seed data](../03-database/seed-data.md#how-the-script-works) |
 | `scripts/create_user.py` | Adds a login with the starter muscle groups | [Deployment](../07-operations/docker-and-deployment.md#adding-a-login) |
 | `scripts/split_legs.py` | One-off (December 2026): starter groups for every account; the owner's Legs lifts moved to single muscles, also-works filled in, split updated, Legs hidden | [Deployment](../07-operations/docker-and-deployment.md#splitting-legs-into-single-muscles-one-off) |
+| `scripts/split_leg_machines.py` | One-off (December 2026): two of the owner's machine names that each covered a leg extension and a leg press became four machines | [Deployment](../07-operations/docker-and-deployment.md#splitting-the-leg-machines) |
 
 ### backend/tests/
 

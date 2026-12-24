@@ -235,6 +235,14 @@ docker compose exec backend uv run --no-sync python -m scripts.split_legs --appl
 ```
 Before it ran on the server, it was rehearsed on a copy of that day's data. Sets, lift names, machines, gyms, settings, users, logins, other users' lifts and splits, and the owner's other split days were fingerprinted before and after and were identical.
 
+### Splitting the leg machines
+[`scripts/split_leg_machines.py`](../../backend/scripts/split_leg_machines.py) is another one-off for the owner's data. "Both-legs machine" and "Individual leg machine" were each used for two real machines, a leg extension and a leg press, which a machine scanner couldn't tell apart. Each is renamed to its leg extension, and its leg press sets move to a new leg press machine. Records don't change, because they are kept per lift and machine. It works like the script above: one transaction, a dry run unless `--apply` is given, and a second run changes nothing.
+```bash
+scripts/backup.sh                                                                            # first, always
+docker compose exec backend uv run --no-sync python -m scripts.split_leg_machines           # dry run
+docker compose exec backend uv run --no-sync python -m scripts.split_leg_machines --apply   # save
+```
+
 ### Approval emails
 The backend reads its email settings from a `.env` file next to `docker-compose.yml` (git-ignored, so the App Password never reaches the repository):
 ```bash
