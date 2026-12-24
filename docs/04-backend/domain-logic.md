@@ -274,6 +274,9 @@ For one lift: today's sets, then the machine + unit of the **most recent set, co
 ### `next_training_day(split_days, groups_by_id, today) -> NextTraining | None`
 Looks 1–7 days ahead for a weekday with visible groups in the split.
 
+### `build_machine_lifts(machine, today, sets, lifts, rep_min, rep_max) -> list[TodayLift]`
+The machine scanner's answer: calls `build_today_lift` for each visible lift with sets on that machine, giving it only those sets, so the card is about that machine. PRs and plateaus are still worked out from all sets. Most recently done first.
+
 ### `build_today(today, sets, lifts, muscle_groups, machines_by_id, split_days, rep_min, rep_max) -> TodayResponse`
 Today's split groups (non-archived, creation order). For each: the usual lifts plus anything else done today, then the rest as `other_lifts` (most recently done first). Also the day's totals, using `find_pr_set_ids` for PRs and `plateaued_lift_ids` for the pills.
 

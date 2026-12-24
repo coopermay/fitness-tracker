@@ -11,6 +11,7 @@ import { LiftPage } from './pages/LiftPage'
 import { LogSetPage } from './pages/LogSetPage'
 import { MuscleGroupPage } from './pages/MuscleGroupPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ScanPage } from './pages/ScanPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SplitPage } from './pages/SplitPage'
 import { ThemePage } from './pages/ThemePage'
@@ -77,6 +78,7 @@ function App() {
             <Route path="/lifts/:liftId" element={<LiftPage />} />
             <Route path="/lifts/:liftId/log" element={<LogSetPage />} />
             <Route path="/lifts/:liftId/sets/:setId" element={<EditSetPage />} />
+            <Route path="/scan" element={<ScanPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/split" element={<SplitPage />} />

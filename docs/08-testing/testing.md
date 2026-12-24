@@ -1,6 +1,6 @@
 # Testing
 
-How Lift Tracker is tested: the backend's automated pytest suite (172 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
+How Lift Tracker is tested: the backend's automated pytest suite (174 tests), what each test covers, how to write new ones, and the manual checks used for the frontend.
 
 ---
 
@@ -29,7 +29,7 @@ uv run pytest -k "plateau"                       # tests whose name matches
 uv run pytest -x                                 # stop at the first failure
 ```
 
-Expected output ends with `172 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
+Expected output ends with `174 passed, 1 warning`. The warning is a harmless Starlette deprecation notice about `httpx`.
 
 ---
 
@@ -203,7 +203,7 @@ Uses `TODAY = "2026-10-01"` and a profile of male, born 1996-10-02 (29 on that d
 | `test_water_target` | 2800 ml, 3300 on training days |
 | `test_standards_guide_lists_every_graded_lift` | `GET /body/standards` has one entry per standard; barbell bench in full |
 
-### `test_today.py` (14)
+### `test_today.py` (16)
 Uses `TODAY = "2026-10-01"` (a Thursday), Chest (Bench, Fly, Dips) and Back (Row), and Cable/Barbell machines.
 
 | Test | Checks |
@@ -222,6 +222,8 @@ Uses `TODAY = "2026-10-01"` (a Thursday), Chest (Bench, Fly, Dips) and Back (Row
 | `test_a_lift_done_today_joins_the_main_list` | Done-today lift added after the usual ones; totals and PR flag |
 | `test_rest_day_points_to_the_next_training_day` | No groups → `next_training` = Saturday's Back |
 | `test_archived_lifts_and_groups_are_left_out` | Archived group and lift are hidden |
+| `test_machine_lifts_are_about_that_machine_most_recent_first` | `GET /machines/{id}/lifts`: only that machine's sets; order; archived and never-done lifts left out |
+| `test_machine_lifts_of_another_user_or_unknown_machine_are_404` | Another user's machine and an unknown id → 404 |
 
 ### `test_calendar.py` (6)
 | Test | Checks |

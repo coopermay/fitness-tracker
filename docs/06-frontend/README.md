@@ -43,6 +43,7 @@ flowchart TD
 | --- | --- | --- | --- | --- |
 | `/insights` | `InsightsPage` | `useBody` | Tab (index 0) | Insights |
 | `/today` | `TodayPage` | `useToday` | Tab (index 1) | Today |
+| `/scan` | `ScanPage` | `useMachines`, `useMachineLifts` | Home's banner | Home |
 | `/` | `HomePage` | `useMuscleGroups`, `useSplit` | Tab (index 2) | Home |
 | `/muscle-groups/:muscleGroupId` | `MuscleGroupPage` | `useMuscleGroups`, `useLifts`, `useInsights` (+ create lift, update group) | Right → Home | Home |
 | `/lifts/:liftId` | `LiftPage` | `useLiftRecords`, `useMuscleGroups` (+ update lift) | Right → muscle group | Home |

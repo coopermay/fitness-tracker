@@ -4,6 +4,35 @@
   color: var(--accent);
 }
 
+/* The banner that opens the machine scanner */
+.scan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.scan:active {
+  opacity: 0.8;
+}
+
+.scanText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.scanHint {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
 .empty {
   margin: 0;
   color: var(--text-muted);

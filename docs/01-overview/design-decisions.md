@@ -258,6 +258,11 @@ A log of the significant choices made while building Lift Tracker: what was deci
 **Why:** The user's idea, replacing the fixed creation order now that a full starter list makes Home longer. The 30-day rule was the user's fix for groups someone never trains (a new account starts with twelve), which would otherwise sit at the top forever. Today's split stays pinned because that's what the gym visit is for.
 **Consequences:** Logging a set refreshes the muscle groups list, so Home reorders without a reload. Groups trained on the same day keep creation order. Only sets on a group's own lifts count, not "also works", so a group trained only as a secondary muscle still rises up the queue.
 
+## 50. The machine scanner opens from Home and covers the screen
+**Decision:** A banner above Home's muscle groups opens the camera. After the photo, a panel over it shows every lift done on that machine with its best set, goal and Log set. There's no separate machine page to browse to. Until the photo can be recognised, you pick the machine from a list.
+**Why:** The user's idea: point the phone at a machine and see what to beat. A machine page reachable from other screens was suggested and turned down, because the scanner is how the user wants to get there. The list isn't a stand-in to throw away: recognition will sometimes be wrong or unsure, and "Not this one?" needs it.
+**Consequences:** The camera only works over `https`, so not on `http://homelab:8080`. A machine name must stand for one real machine, which is why some were [split](../07-operations/docker-and-deployment.md#splitting-machines). Photos stay in the browser until recognition is built, which will send them to a hosted model.
+
 ---
 
 ### Template for new entries

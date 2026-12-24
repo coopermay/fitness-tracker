@@ -109,9 +109,9 @@ function GroupSection({ group }: { group: TodayGroup }) {
       )}
       <div className={styles.cards}>
         {shown.map((lift) => (
-          <TodayLiftCard key={lift.id} lift={lift} groupId={group.id} />
+          <TodayLiftCard key={lift.id} lift={lift} returnParams={`from=today&group=${group.id}`} />
         ))}
-        {showAll && more.map((lift) => <TodayLiftCard key={lift.id} lift={lift} groupId={group.id} />)}
+        {showAll && more.map((lift) => <TodayLiftCard key={lift.id} lift={lift} returnParams={`from=today&group=${group.id}`} />)}
       </div>
       {more.length > 0 && (
         <button type="button" className={styles.showAll} onClick={() => setShowAll(!showAll)}>
